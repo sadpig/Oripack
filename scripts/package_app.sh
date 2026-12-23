@@ -28,8 +28,10 @@ bash "$ROOT_DIR/scripts/version.sh" sync
 VERSION_INFO="$(bash "$ROOT_DIR/scripts/version.sh" current)"
 MARKETING_VERSION="$(echo "$VERSION_INFO" | sed -n 's/.*VERSION=\([^ ]*\).*/\1/p')"
 BUILD_NUMBER="$(echo "$VERSION_INFO" | sed -n 's/.*BUILD=\([^ ]*\).*/\1/p')"
+GIT_SHA="$(echo "$VERSION_INFO" | sed -n 's/.*SHA=\([^ ]*\).*/\1/p')"
 MARKETING_VERSION="${MARKETING_VERSION:-1.1.0}"
 BUILD_NUMBER="${BUILD_NUMBER:-1}"
+GIT_SHA="${GIT_SHA:-dev}"
 
 APP_NAME="Oripack"
 EXECUTABLE_NAME="OripackApp"
@@ -111,6 +113,8 @@ cat > "$APPEX_CONTENTS/Info.plist" <<PLIST
     <string>${BUILD_NUMBER}</string>
     <key>DTPlatformName</key>
     <string>macosx</string>
+    <key>OripackGitCommit</key>
+    <string>${GIT_SHA}</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>LSUIElement</key>
@@ -174,6 +178,8 @@ cat > "$CONTENTS_DIR/Info.plist" <<PLIST
     <string>${BUILD_NUMBER}</string>
     <key>DTPlatformName</key>
     <string>macosx</string>
+    <key>OripackGitCommit</key>
+    <string>${GIT_SHA}</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>NSHighResolutionCapable</key>
@@ -289,20 +295,23 @@ cat > "$CONTENTS_DIR/Info.plist" <<PLIST
 </plist>
 PLIST
 
-echo "[4/6] Signing bundle (bottom-up)..."
+echo "[4/6] Signing bundle (strict bottom-up without --deep)..."
 xattr -cr "$STAGE_BUNDLE"
 SIGN_IDENTITY="-"
+CODESIGN_EXTRA=()
 if security find-identity -v -p codesigning 2>/dev/null | grep -q "Developer ID Application: Wei Tan (DWR5AEJSYY)"; then
   if codesign --force --sign "Developer ID Application: Wei Tan (DWR5AEJSYY)" --timestamp=none "$MACOS_DIR/$CLI_NAME" 2>/dev/null; then
     SIGN_IDENTITY="Developer ID Application: Wei Tan (DWR5AEJSYY)"
+    CODESIGN_EXTRA=(--timestamp=none)
   fi
 fi
 
 if [[ "$SIGN_IDENTITY" == "-" ]]; then
   codesign --force --sign - "$MACOS_DIR/$CLI_NAME"
 fi
-codesign --force --sign "$SIGN_IDENTITY" --entitlements "$FINDER_ENTITLEMENTS" "$APPEX_BUNDLE"
-codesign --force --deep --sign "$SIGN_IDENTITY" "$STAGE_BUNDLE"
+codesign --force --sign "$SIGN_IDENTITY" "${CODESIGN_EXTRA[@]}" "$MACOS_DIR/$EXECUTABLE_NAME"
+codesign --force --sign "$SIGN_IDENTITY" "${CODESIGN_EXTRA[@]}" --entitlements "$FINDER_ENTITLEMENTS" "$APPEX_BUNDLE"
+codesign --force --sign "$SIGN_IDENTITY" "${CODESIGN_EXTRA[@]}" "$STAGE_BUNDLE"
 echo "Signed with identity: $SIGN_IDENTITY"
 
 mkdir -p "$DIST_DIR"
