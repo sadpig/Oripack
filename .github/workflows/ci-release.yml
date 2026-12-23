@@ -1,0 +1,31 @@
+name: CI & Release
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Sync Version
+        run: bash scripts/version.sh sync
+
+      - name: Run Swift Tests
+        run: swift test
+
+      - name: Build Release Binaries
+        run: |
+          swift build -c release --product OripackApp
+          swift build -c release --product OripackCLI
+          swift build -c release --product OripackBench
+
+      - name: Verify Version Output
+        run: .build/release/OripackCLI version
