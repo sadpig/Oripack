@@ -37,12 +37,12 @@ extension WorkbenchOperation {
 extension FoldOutputFormat {
     func title(_ lang: AppLanguage) -> String {
         switch (self, lang) {
-        case (.ori, .zh): return ".ori (并行)"
-        case (.ori, .en): return ".ori (Parallel)"
-        case (.zip, .zh): return ".zip (Deflate)"
-        case (.zip, .en): return ".zip (Deflate)"
-        case (.tarCompressed, .zh): return ".tar (流式)"
-        case (.tarCompressed, .en): return ".tar (Stream)"
+        case (.ori, .zh): return ".ori"
+        case (.ori, .en): return ".ori"
+        case (.zip, .zh): return ".zip"
+        case (.zip, .en): return ".zip"
+        case (.tarCompressed, .zh): return ".tar.*"
+        case (.tarCompressed, .en): return ".tar.*"
         }
     }
 }
@@ -81,6 +81,8 @@ extension LoadedArchiveKind {
         case (.ori, .zh): return "ORI (并行随机索引)"
         case (.ori, .en): return "ORI (Parallel random-access)"
         case (.tar(let c), _): return "TAR (\(c.fileExtension))"
+        case (.vault(let inner), .zh): return "加密私密包 .oriv (\(inner.fileExtension))"
+        case (.vault(let inner), .en): return "Encrypted vault .oriv (\(inner.fileExtension))"
         }
     }
 }
@@ -118,5 +120,35 @@ extension OriCodec {
         case (.oribwt, .en):
             return "Parallel block Burrows-Wheeler Transform + Move-To-Front + Canonical Huffman for maximum text density."
         }
+    }
+}
+
+extension OripackPreset {
+    func title(_ lang: AppLanguage) -> String {
+        lang == .zh ? displayName : displayNameEN
+    }
+
+    func detail(_ lang: AppLanguage) -> String {
+        lang == .zh ? summary : summaryEN
+    }
+}
+
+extension OripackVolumePreset {
+    func title(_ lang: AppLanguage) -> String {
+        switch (self, lang) {
+        case (.none, .zh): return "不分卷"
+        case (.none, .en): return "Single file"
+        case (.mb10, _): return "10 MB"
+        case (.mb25, _): return "25 MB"
+        case (.mb100, _): return "100 MB"
+        case (.mb700, _): return "700 MB"
+        case (.gb4, _): return "4 GB"
+        }
+    }
+}
+
+extension OripackPostAction {
+    func title(_ lang: AppLanguage) -> String {
+        lang == .zh ? displayName : displayNameEN
     }
 }

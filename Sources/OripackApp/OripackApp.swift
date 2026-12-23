@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// Root macOS workbench window combining unified toolbar, live telemetry strip, and active workspace view.
+/// Root macOS workbench window combining a single-line toolbar, live telemetry strip, and active workspace view.
 struct OripackRootView: View {
     @Bindable var vm: OripackViewModel
 
@@ -29,7 +29,7 @@ struct OripackRootView: View {
         let scheme = vm.appearance.colorScheme
         return HStack(spacing: 16) {
             HStack(spacing: 10) {
-                OripackMarkView(size: 28)
+                OripackMarkView(size: 26)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(vm.language == .zh ? "折匣" : "Oripack")
                         .font(.system(size: 18, weight: .bold))
@@ -37,12 +37,6 @@ struct OripackRootView: View {
                     Text(vm.language == .zh ? "Oripack" : "折匣")
                         .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(.secondary)
-                    Text("v\(OripackVersion.marketing)")
-                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(OripackColors.seam(scheme).opacity(0.45)))
                 }
             }
 
@@ -84,7 +78,7 @@ struct OripackRootView: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
-        .background(OripackColors.surface(scheme).opacity(0.92))
+        .background(OripackColors.surface(scheme).opacity(0.95))
         .overlay(alignment: .bottom) {
             Rectangle().fill(OripackColors.seam(scheme)).frame(height: 1)
         }

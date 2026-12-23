@@ -10,6 +10,10 @@ final class OripackAppDelegate: NSObject, NSApplicationDelegate {
     private var mainWindow: NSWindow?
     private let viewModel = OripackViewModel()
 
+    // Native macOS Menu Bar Status Item (installed for interactive sessions; omitted on headless Finder/URL tasks)
+    private var statusItem: NSStatusItem?
+    private var recentSummaryMenuItem: NSMenuItem?
+
     /// Tracks whether the app was launched via Finder / URL scheme / Services rather than direct user open.
     private var receivedExternalAction = false
     private var userOpenedWindow = false
@@ -26,10 +30,15 @@ final class OripackAppDelegate: NSObject, NSApplicationDelegate {
         NSApp.servicesProvider = self
         setupMenuBar()
 
-        // Delay window creation briefly so headless `application(_:open:)` launches never flash a window.
+        viewModel.onRecentSummaryUpdated = { [weak self] summary in
+            self?.updateRecentSummary(summary)
+        }
+
+        // Delay window & status item creation briefly so headless `application(_:open:)` launches never flash UI.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
             guard let self else { return }
             if !self.receivedExternalAction {
+                self.setupStatusItemIfNeeded()
                 self.showMainWindow()
             }
         }
@@ -46,13 +55,172 @@ final class OripackAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        return activeHeadlessTasks == 0
+        // Keep running in the menu bar when statusItem is active; headless runs terminate when tasks finish.
+        return statusItem == nil && activeHeadlessTasks == 0
     }
 
-    // MARK: - Window & Menu Bar
+    // MARK: - Native Menu Bar Status Item (NSStatusItem)
+
+    private func setupStatusItemIfNeeded() {
+        guard statusItem == nil else { return }
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        if let button = item.button {
+            if let img = NSImage(systemSymbolName: "archivebox.fill", accessibilityDescription: "折匣 Oripack") {
+                img.isTemplate = true
+                button.image = img
+            } else {
+                button.title = "折匣"
+            }
+            button.toolTip = "折匣 Oripack"
+        }
+
+        let menu = NSMenu(title: "折匣 Oripack")
+
+        let openWorkbench = NSMenuItem(
+            title: "打开折匣工作台",
+            action: #selector(menuShowMainWindow),
+            keyEquivalent: ""
+        )
+        openWorkbench.target = self
+        menu.addItem(openWorkbench)
+
+        menu.addItem(.separator())
+
+        let quickCompress = NSMenuItem(
+            title: "选择文件快速压缩…",
+            action: #selector(statusBarQuickCompress),
+            keyEquivalent: ""
+        )
+        quickCompress.target = self
+        menu.addItem(quickCompress)
+
+        let quickExtract = NSMenuItem(
+            title: "选择压缩包快速解压…",
+            action: #selector(statusBarQuickExtract),
+            keyEquivalent: ""
+        )
+        quickExtract.target = self
+        menu.addItem(quickExtract)
+
+        let quickVerify = NSMenuItem(
+            title: "校验压缩包完整性…",
+            action: #selector(statusBarVerifyArchive),
+            keyEquivalent: ""
+        )
+        quickVerify.target = self
+        menu.addItem(quickVerify)
+
+        menu.addItem(.separator())
+
+        let summaryItem = NSMenuItem(title: "最近操作：就绪", action: nil, keyEquivalent: "")
+        summaryItem.isEnabled = false
+        menu.addItem(summaryItem)
+        self.recentSummaryMenuItem = summaryItem
+
+        menu.addItem(.separator())
+
+        let quitItem = NSMenuItem(
+            title: "退出 折匣 Oripack",
+            action: #selector(NSApplication.terminate(_:)),
+            keyEquivalent: "q"
+        )
+        menu.addItem(quitItem)
+
+        item.menu = menu
+        self.statusItem = item
+    }
+
+    private func updateRecentSummary(_ text: String) {
+        recentSummaryMenuItem?.title = text
+    }
+
+    @objc private func statusBarQuickCompress() {
+        NSApp.activate(ignoringOtherApps: true)
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = true
+        panel.prompt = "快速压缩 (.ori)"
+        guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
+        let urls = panel.urls
+        Task.detached(priority: .userInitiated) {
+            do {
+                let res = try OripackQuickActions.compress(urls: urls, format: .ori, exclusionFilter: .default, postAction: .revealInFinder)
+                let msg = "已生成 \(res.outputURL.lastPathComponent) · 节省 \(String(format: "%.1f%%", res.savedPercent)) (\(Self.formatSpeed(res.throughputMBps)))"
+                OripackQuickActions.postUserNotification(title: "折匣 · 压缩完成", message: msg)
+                await MainActor.run {
+                    self.updateRecentSummary("最近压缩：\(res.outputURL.lastPathComponent)")
+                }
+            } catch {
+                OripackQuickActions.postUserNotification(title: "折匣 · 压缩失败", message: error.localizedDescription)
+            }
+        }
+    }
+
+    @objc private func statusBarQuickExtract() {
+        NSApp.activate(ignoringOtherApps: true)
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.prompt = "快速解压"
+        guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
+        let urls = panel.urls
+        Task.detached(priority: .userInitiated) {
+            for url in urls {
+                do {
+                    let res = try OripackQuickActions.extract(archiveURL: url, mode: .smart, postAction: .revealInFinder)
+                    let msg = "已解压 \(res.entryCount) 项 → \(res.outputURL.lastPathComponent) (\(Self.formatSpeed(res.throughputMBps)))"
+                    OripackQuickActions.postUserNotification(title: "折匣 · 解压完成", message: msg)
+                    await MainActor.run {
+                        self.updateRecentSummary("最近解压：\(res.outputURL.lastPathComponent)")
+                    }
+                } catch {
+                    OripackQuickActions.postUserNotification(
+                        title: "折匣 · 解压失败",
+                        message: "\(url.lastPathComponent)：\(error.localizedDescription)"
+                    )
+                }
+            }
+        }
+    }
+
+    @objc private func statusBarVerifyArchive() {
+        NSApp.activate(ignoringOtherApps: true)
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.prompt = "校验完整性"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task.detached(priority: .userInitiated) {
+            do {
+                let report = try OripackVerifier.verify(url: url)
+                let summary: String
+                if report.isValid {
+                    summary = "校验通过：\(url.lastPathComponent)（\(report.checkedEntries) 项，\(Self.formatSpeed(report.throughputMBps))）"
+                    OripackQuickActions.postUserNotification(title: "折匣 · 完整性校验通过", message: summary)
+                } else {
+                    summary = "校验失败：\(url.lastPathComponent)（\(report.failedEntries.count) 项异常）"
+                    OripackQuickActions.postUserNotification(title: "折匣 · 完整性校验失败", message: summary)
+                }
+                await MainActor.run {
+                    self.updateRecentSummary(summary)
+                }
+            } catch {
+                OripackQuickActions.postUserNotification(
+                    title: "折匣 · 校验失败",
+                    message: "\(url.lastPathComponent)：\(error.localizedDescription)"
+                )
+            }
+        }
+    }
+
+    // MARK: - Window & App Menu Bar
 
     func showMainWindow() {
         userOpenedWindow = true
+        setupStatusItemIfNeeded()
         NSApp.setActivationPolicy(.regular)
 
         if let window = mainWindow {
@@ -62,13 +230,13 @@ final class OripackAppDelegate: NSObject, NSApplicationDelegate {
         }
 
         let rootView = OripackRootView(vm: viewModel)
-            .frame(minWidth: 1040, minHeight: 680)
+            .frame(minWidth: 1080, minHeight: 700)
         let hostingController = NSHostingController(rootView: rootView)
 
         let window = NSWindow(contentViewController: hostingController)
         window.title = "折匣 Oripack"
-        window.setContentSize(NSSize(width: 1080, height: 720))
-        window.minSize = NSSize(width: 1040, height: 680)
+        window.setContentSize(NSSize(width: 1120, height: 740))
+        window.minSize = NSSize(width: 1080, height: 700)
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
@@ -127,6 +295,14 @@ final class OripackAppDelegate: NSObject, NSApplicationDelegate {
         )
         openItem.target = self
         fileMenu.addItem(openItem)
+
+        let verifyItem = NSMenuItem(
+            title: "校验压缩包完整性…",
+            action: #selector(statusBarVerifyArchive),
+            keyEquivalent: "t"
+        )
+        verifyItem.target = self
+        fileMenu.addItem(verifyItem)
 
         let benchItem = NSMenuItem(
             title: "运行实时压测",
@@ -207,7 +383,12 @@ final class OripackAppDelegate: NSObject, NSApplicationDelegate {
         }
 
         if !fileURLs.isEmpty {
-            if fileURLs.allSatisfy({ OripackQuickActions.isSupportedArchive(url: $0) }) {
+            if fileURLs.allSatisfy({ OripackVault.isEncryptedVault(url: $0) }) {
+                showMainWindow()
+                if let first = fileURLs.first {
+                    viewModel.openArchive(url: first)
+                }
+            } else if fileURLs.allSatisfy({ OripackQuickActions.isSupportedArchive(url: $0) || OripackSplitter.isSplitVolume(url: $0) }) {
                 runHeadlessExtract(urls: fileURLs, mode: .smart)
             } else {
                 runHeadlessCompress(urls: fileURLs, format: .zip)
@@ -230,10 +411,36 @@ final class OripackAppDelegate: NSObject, NSApplicationDelegate {
             runHeadlessExtract(urls: targetURLs, mode: mode)
 
         case "compress":
-            let fmtStr = queryItems.first(where: { $0.name == "format" })?.value ?? "zip"
-            let format = QuickCompressFormat(rawValue: fmtStr) ?? .zip
             guard !targetURLs.isEmpty else { return }
-            runHeadlessCompress(urls: targetURLs, format: format)
+            if let presetStr = queryItems.first(where: { $0.name == "preset" })?.value,
+               let preset = OripackPreset(rawValue: presetStr) {
+                if preset.requiresPassword {
+                    showMainWindow()
+                    viewModel.activeTab = .fold
+                    viewModel.operation = .fold
+                    viewModel.applyPreset(preset)
+                    viewModel.ingestDroppedURLs(targetURLs)
+                } else {
+                    runHeadlessCompressPreset(urls: targetURLs, preset: preset)
+                }
+            } else {
+                let fmtStr = queryItems.first(where: { $0.name == "format" })?.value ?? "zip"
+                let format = QuickCompressFormat(rawValue: fmtStr) ?? .zip
+                runHeadlessCompress(urls: targetURLs, format: format)
+            }
+
+        case "verify":
+            guard !targetURLs.isEmpty else { return }
+            runHeadlessVerify(urls: targetURLs)
+
+        case "encrypt":
+            showMainWindow()
+            viewModel.activeTab = .fold
+            viewModel.operation = .fold
+            viewModel.applyPreset(.privateVault)
+            if !targetURLs.isEmpty {
+                viewModel.ingestDroppedURLs(targetURLs)
+            }
 
         case "inspect":
             showMainWindow()
@@ -336,6 +543,51 @@ final class OripackAppDelegate: NSObject, NSApplicationDelegate {
                     title: "折匣 · 压缩失败",
                     message: error.localizedDescription
                 )
+            }
+            await MainActor.run {
+                self.endHeadlessTask()
+            }
+        }
+    }
+
+    private func runHeadlessCompressPreset(urls: [URL], preset: OripackPreset) {
+        beginHeadlessTask()
+        Task.detached(priority: .userInitiated) {
+            do {
+                let res = try OripackQuickActions.compress(urls: urls, preset: preset)
+                let msg = "已生成 \(res.outputURL.lastPathComponent) · 节省 \(String(format: "%.1f%%", res.savedPercent)) (\(Self.formatSpeed(res.throughputMBps)))"
+                OripackQuickActions.postUserNotification(title: "折匣 · \(preset.displayName) 完成", message: msg)
+            } catch {
+                OripackQuickActions.postUserNotification(
+                    title: "折匣 · 压缩失败",
+                    message: error.localizedDescription
+                )
+            }
+            await MainActor.run {
+                self.endHeadlessTask()
+            }
+        }
+    }
+
+    private func runHeadlessVerify(urls: [URL]) {
+        beginHeadlessTask()
+        Task.detached(priority: .userInitiated) {
+            for url in urls {
+                do {
+                    let report = try OripackVerifier.verify(url: url)
+                    if report.isValid {
+                        let msg = "\(url.lastPathComponent) 校验通过（\(report.checkedEntries) 项，\(Self.formatSpeed(report.throughputMBps))）"
+                        OripackQuickActions.postUserNotification(title: "折匣 · 完整性校验通过", message: msg)
+                    } else {
+                        let msg = "\(url.lastPathComponent) 存在 \(report.failedEntries.count) 个损坏条目"
+                        OripackQuickActions.postUserNotification(title: "折匣 · 完整性校验失败", message: msg)
+                    }
+                } catch {
+                    OripackQuickActions.postUserNotification(
+                        title: "折匣 · 校验失败",
+                        message: "\(url.lastPathComponent)：\(error.localizedDescription)"
+                    )
+                }
             }
             await MainActor.run {
                 self.endHeadlessTask()

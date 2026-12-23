@@ -41,11 +41,11 @@ struct PerformanceLabView: View {
                         vm.runLiveBenchmark()
                     } label: {
                         Text(vm.labRunning ? vm.t("压测中…", "Running...") : vm.t("运行实时压测", "Run live benchmark"))
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 8)
-                            .background(OripackColors.actionGradient, in: RoundedRectangle(cornerRadius: 8))
+                            .background(OripackColors.accent(scheme), in: RoundedRectangle(cornerRadius: 8))
                     }
                     .buttonStyle(.plain)
                     .disabled(vm.labRunning)
@@ -61,7 +61,7 @@ struct PerformanceLabView: View {
                             .font(.system(size: 18, weight: .semibold))
                         Text(vm.t("点击「运行实时压测」，直接在本机 CPU 上对 OriLZ4、OriZ (tANS)、OriDeflate / GZIP 与 OriBWT 进行 8 MiB 往返压缩/解压字节级校验测速。",
                                   "Press Run live benchmark to compress, decompress, and byte-verify 8 MiB across OriLZ4, OriZ (tANS), OriDeflate / GZIP, and OriBWT directly on your CPU."))
-                            .font(.system(size: 14))
+                            .font(.system(size: 15))
                             .foregroundStyle(.secondary)
                     }
                     .padding(.vertical, 24)
@@ -70,8 +70,18 @@ struct PerformanceLabView: View {
                     let maxDecomp = max(1.0, vm.labRows.map(\.decompressMBps).max() ?? 1.0)
 
                     HStack(alignment: .top, spacing: 32) {
-                        barChartBlock(title: vm.t("压缩吞吐量 (MB/s)", "Compression throughput (MB/s)"), rows: vm.labRows, maxVal: maxComp, isDecompress: false)
-                        barChartBlock(title: vm.t("解压吞吐量 (MB/s)", "Decompression throughput (MB/s)"), rows: vm.labRows, maxVal: maxDecomp, isDecompress: true)
+                        barChartBlock(
+                            title: vm.t("压缩吞吐量 (MB/s)", "Compression throughput (MB/s)"),
+                            rows: vm.labRows,
+                            maxVal: maxComp,
+                            isDecompress: false
+                        )
+                        barChartBlock(
+                            title: vm.t("解压吞吐量 (MB/s)", "Decompression throughput (MB/s)"),
+                            rows: vm.labRows,
+                            maxVal: maxDecomp,
+                            isDecompress: true
+                        )
                     }
 
                     VStack(alignment: .leading, spacing: 10) {
@@ -107,15 +117,15 @@ struct PerformanceLabView: View {
                                 .fill(OripackColors.subtleSeam(scheme))
                             RoundedRectangle(cornerRadius: 6)
                                 .fill(isDecompress
-                                      ? LinearGradient(colors: [OripackColors.indigo, OripackColors.cyan], startPoint: .leading, endPoint: .trailing)
-                                      : LinearGradient(colors: [OripackColors.sapphire, Color(red: 0x60 / 255, green: 0xA5 / 255, blue: 0xFA / 255)], startPoint: .leading, endPoint: .trailing))
+                                      ? OripackColors.accent(scheme).opacity(0.84)
+                                      : OripackColors.accent(scheme))
                                 .frame(width: geo.size.width * frac)
                         }
                     }
-                    .frame(height: 12)
+                    .frame(height: 11)
 
                     Text(OripackFormat.speed(val))
-                        .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                        .font(.system(size: 13, weight: .semibold))
                         .monospacedDigit()
                         .frame(width: 96, alignment: .trailing)
                 }
@@ -151,20 +161,20 @@ struct PerformanceLabView: View {
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(OripackFormat.speed(row.compressMBps))
-                        .font(.system(size: 13, design: .monospaced))
+                        .font(.system(size: 13))
                         .monospacedDigit()
                         .frame(width: 112, alignment: .trailing)
                     Text(OripackFormat.speed(row.decompressMBps))
-                        .font(.system(size: 13, design: .monospaced))
+                        .font(.system(size: 13))
                         .monospacedDigit()
                         .frame(width: 112, alignment: .trailing)
                     Text(String(format: "%.1f%%", row.savingsPercent))
-                        .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                        .font(.system(size: 13, weight: .semibold))
                         .monospacedDigit()
                         .foregroundStyle(OripackColors.positive(scheme))
                         .frame(width: 100, alignment: .trailing)
                     Text(OripackFormat.bytes(row.packedBytes))
-                        .font(.system(size: 13, design: .monospaced))
+                        .font(.system(size: 13))
                         .monospacedDigit()
                         .frame(width: 100, alignment: .trailing)
                 }

@@ -7,40 +7,43 @@
   <link rel="icon" type="image/svg+xml" href="../branding/oripack/oripack-mark.svg">
   <style>
     :root {
-      /* Liquid Glass Optical Tokens */
-      --oripack-sapphire: #2563EB;
-      --oripack-sapphire-hover: #1D4ED8;
-      --oripack-cyan: #06B6D4;
-      --oripack-indigo: #3730A3;
-      --oripack-silver: #CBD5E1;
+      /* Architectural Porcelain / Aluminum Light Palette */
+      --accent: #2B59FF;
+      --accent-hover: #1E47E0;
+      --accent-soft: rgba(43, 89, 255, 0.08);
+      --accent-selected: rgba(43, 89, 255, 0.13);
+      --accent-bar-end: #5B82FF;
 
-      /* Light Surface Tokens */
-      --bg-canvas: #F8FAFC;
-      --bg-toolbar: rgba(248, 250, 252, 0.86);
+      --bg-canvas: #F6F7F9;
+      --bg-toolbar: rgba(250, 251, 253, 0.90);
       --bg-surface: #FFFFFF;
-      --bg-secondary: #F1F5F9;
-      --bg-hover: rgba(37, 99, 235, 0.06);
-      --bg-selected: rgba(37, 99, 235, 0.11);
-      --bg-optical-sheen: radial-gradient(1100px 420px at 14% -8%, rgba(37, 99, 235, 0.09), transparent 62%),
-                          radial-gradient(900px 380px at 88% -10%, rgba(6, 182, 212, 0.08), transparent 60%);
+      --bg-secondary: #EEF1F5;
 
       /* Text Tokens (WCAG AA >= 4.5:1) */
-      --text-primary: #0F172A;
-      --text-muted: #475569;
+      --text-primary: #111827;
+      --text-muted: #4B5563;
       --text-on-accent: #FFFFFF;
-      --text-positive: #0F766E;
+      --text-positive: #0E7452;
       --text-warn: #B45309;
+      --text-danger: #B91C1C;
 
-      /* Seam & Control Tokens */
-      --border-seam: #CBD5E1;
-      --border-subtle: #E2E8F0;
-      --seg-bg: #E2E8F0;
+      --bg-warn-tint: rgba(180, 83, 9, 0.08);
+      --border-warn: rgba(180, 83, 9, 0.34);
+      --bg-positive-tint: rgba(14, 116, 82, 0.08);
+      --border-positive: rgba(14, 116, 82, 0.30);
+      --bg-danger-tint: rgba(185, 28, 28, 0.08);
+      --border-danger: rgba(185, 28, 28, 0.32);
+
+      /* Hairline Seams & Controls */
+      --border-seam: #D6DCE5;
+      --border-subtle: #E5EAF0;
+      --seg-bg: #E6EAF0;
       --seg-active: #FFFFFF;
-      --seg-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
-      --switch-off: #CBD5E1;
-      --bar-track: #E2E8F0;
+      --seg-shadow: 0 1px 2px rgba(17, 24, 39, 0.08);
+      --switch-off: #CBD3DF;
+      --bar-track: #E5EAF0;
 
-      /* Typography: Strict 2-family, 3-size body scale */
+      /* Typography: Strict 2 families, 3 body steps */
       --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
       --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, monospace;
       --text-heading: 1.125rem; /* 18px */
@@ -49,39 +52,44 @@
 
       /* Motion */
       --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-      --t-fast: 160ms;
-      --t-med: 220ms;
+      --t-fast: 150ms;
+      --t-med: 210ms;
     }
 
     [data-theme="dark"] {
-      --oripack-sapphire: #3B82F6;
-      --oripack-sapphire-hover: #2563EB;
-      --oripack-cyan: #22D3EE;
-      --oripack-indigo: #6366F1;
-      --oripack-silver: rgba(203, 213, 225, 0.18);
+      /* Architectural Deep Ink-Slate Dark Palette */
+      --accent: #527BFF;
+      --accent-hover: #3B66F5;
+      --accent-soft: rgba(82, 123, 255, 0.13);
+      --accent-selected: rgba(82, 123, 255, 0.22);
+      --accent-bar-end: #7EA0FF;
 
-      --bg-canvas: #0F172A;
-      --bg-toolbar: rgba(15, 23, 42, 0.86);
-      --bg-surface: #141E33;
-      --bg-secondary: #0B1221;
-      --bg-hover: rgba(59, 130, 246, 0.12);
-      --bg-selected: rgba(59, 130, 246, 0.22);
-      --bg-optical-sheen: radial-gradient(1000px 420px at 12% -10%, rgba(55, 48, 163, 0.36), transparent 62%),
-                          radial-gradient(840px 360px at 88% -8%, rgba(6, 182, 212, 0.15), transparent 60%);
+      --bg-canvas: #0D1117;
+      --bg-toolbar: rgba(16, 21, 29, 0.90);
+      --bg-surface: #131924;
+      --bg-secondary: #0B0F15;
 
-      --text-primary: #F8FAFC;
-      --text-muted: #94A3B8;
+      --text-primary: #F3F6FA;
+      --text-muted: #98A4B8;
       --text-on-accent: #FFFFFF;
-      --text-positive: #2DD4BF;
+      --text-positive: #34D399;
       --text-warn: #FBBF24;
+      --text-danger: #F87171;
 
-      --border-seam: rgba(203, 213, 225, 0.18);
-      --border-subtle: rgba(203, 213, 225, 0.10);
-      --seg-bg: #1E293B;
-      --seg-active: #27354E;
-      --seg-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-      --switch-off: #334155;
-      --bar-track: #1E293B;
+      --bg-warn-tint: rgba(251, 191, 36, 0.11);
+      --border-warn: rgba(251, 191, 36, 0.36);
+      --bg-positive-tint: rgba(52, 211, 153, 0.10);
+      --border-positive: rgba(52, 211, 153, 0.30);
+      --bg-danger-tint: rgba(248, 113, 113, 0.11);
+      --border-danger: rgba(248, 113, 113, 0.34);
+
+      --border-seam: rgba(203, 213, 225, 0.16);
+      --border-subtle: rgba(203, 213, 225, 0.09);
+      --seg-bg: #1B2331;
+      --seg-active: #263144;
+      --seg-shadow: 0 1px 3px rgba(0, 0, 0, 0.40);
+      --switch-off: #2E394B;
+      --bar-track: #1C2432;
     }
 
     *, *::before, *::after {
@@ -103,13 +111,11 @@
 
     body {
       min-height: 100dvh;
-      background-image: var(--bg-optical-sheen);
-      background-attachment: fixed;
       display: flex;
       flex-direction: column;
     }
 
-    /* Unified macOS Window Toolbar */
+    /* Single-Line macOS Window Toolbar */
     .toolbar {
       position: sticky;
       top: 0;
@@ -118,32 +124,32 @@
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      padding: 12px 24px;
+      padding: 11px 24px;
       background-color: var(--bg-toolbar);
-      backdrop-filter: blur(22px) saturate(165%);
-      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
       border-bottom: 1px solid var(--border-seam);
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: 10px;
       text-decoration: none;
       color: var(--text-primary);
       flex-shrink: 0;
     }
 
     .brand-icon {
-      width: 30px;
-      height: 30px;
-      border-radius: 7px;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
       object-fit: cover;
       display: block;
     }
 
     .brand-wordmark {
-      font-size: 1.1875rem; /* Distinct masthead presence */
+      font-size: 1.1875rem;
       font-weight: 700;
       letter-spacing: -0.025em;
       line-height: 1;
@@ -152,20 +158,27 @@
       gap: 6px;
     }
 
-    .brand-zh {
+    .brand-sub {
       font-size: var(--text-body);
       font-weight: 500;
       color: var(--text-muted);
       letter-spacing: 0;
     }
 
-    /* Connected Segmented Control (macOS HIG) */
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    /* Connected Segmented Control */
     .segmented {
       display: inline-flex;
       align-items: center;
       background-color: var(--seg-bg);
       padding: 3px;
-      border-radius: 9px;
+      border-radius: 8px;
       gap: 2px;
       flex-shrink: 0;
     }
@@ -178,13 +191,12 @@
       font-family: var(--font-sans);
       font-size: var(--text-sm);
       font-weight: 500;
-      padding: 6px 13px;
-      border-radius: 6.5px;
+      padding: 6px 12px;
+      border-radius: 6px;
       cursor: pointer;
       white-space: nowrap;
       transition: background-color var(--t-fast) var(--ease-out),
-                  color var(--t-fast) var(--ease-out),
-                  transform var(--t-fast) var(--ease-out);
+                  color var(--t-fast) var(--ease-out);
     }
 
     .segmented-btn:hover {
@@ -201,22 +213,16 @@
 
     .segmented-btn:focus-visible,
     .btn-primary:focus-visible,
+    .btn-secondary:focus-visible,
     .text-action:focus-visible,
     .select-input:focus-visible,
-    .search-input:focus-visible,
+    .field-input:focus-visible,
     .range-slider:focus-visible {
-      outline: 2px solid var(--oripack-sapphire);
+      outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
 
-    .toolbar-right {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-shrink: 0;
-    }
-
-    /* Always-Visible Performance Telemetry Strip */
+    /* Live Performance Telemetry Strip */
     .telemetry-strip {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -225,11 +231,11 @@
     }
 
     .telemetry-cell {
-      padding: 13px 24px;
+      padding: 12px 24px;
       border-right: 1px solid var(--border-subtle);
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
       min-width: 0;
     }
 
@@ -244,22 +250,18 @@
     }
 
     .telemetry-value {
-      font-family: var(--font-mono);
       font-size: var(--text-heading);
       font-weight: 600;
       letter-spacing: -0.02em;
       color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .telemetry-value.accent-compress {
-      color: var(--oripack-sapphire);
-    }
-
-    .telemetry-value.accent-decompress {
-      color: var(--oripack-cyan);
+    .telemetry-value.accent {
+      color: var(--accent);
     }
 
     .telemetry-sub {
@@ -270,7 +272,7 @@
       text-overflow: ellipsis;
     }
 
-    /* Main Workbench Shell */
+    /* Main Shell */
     .workbench {
       flex: 1;
       display: flex;
@@ -278,7 +280,6 @@
       min-height: 0;
       min-width: 0;
       width: 100%;
-      max-width: 100%;
     }
 
     .view-panel {
@@ -287,7 +288,6 @@
       min-height: 0;
       min-width: 0;
       width: 100%;
-      max-width: 100%;
     }
 
     .view-panel.is-visible {
@@ -295,14 +295,13 @@
       flex-direction: column;
     }
 
-    /* Split Panes (No Nested Card Cages) */
+    /* Split Panes */
     .split-two {
       flex: 1;
       display: grid;
-      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 410px);
-      min-height: calc(100dvh - 146px);
+      grid-template-columns: minmax(0, 1.55fr) minmax(340px, 412px);
+      min-height: calc(100dvh - 140px);
       width: 100%;
-      max-width: 100%;
     }
 
     .stage-pane {
@@ -315,16 +314,14 @@
     }
 
     .inspector-pane {
-      padding: 24px;
+      padding: 22px 24px;
       background-color: var(--bg-surface);
       border-left: 1px solid var(--border-seam);
       display: flex;
       flex-direction: column;
-      gap: 0;
       min-width: 0;
     }
 
-    /* View Header */
     .view-head {
       display: flex;
       align-items: center;
@@ -338,7 +335,7 @@
       font-size: 1.375rem;
       font-weight: 700;
       letter-spacing: -0.025em;
-      line-height: 1.2;
+      line-height: 1.25;
     }
 
     .section-heading {
@@ -349,17 +346,39 @@
       color: var(--text-primary);
     }
 
-    .subheading {
-      margin: 0;
-      font-size: var(--text-body);
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-
     .body-muted {
       margin: 0;
       font-size: var(--text-sm);
       color: var(--text-muted);
+    }
+
+    /* Preset Strip */
+    .preset-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 16px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      flex-wrap: wrap;
+    }
+
+    .preset-bar-label {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .preset-segmented {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background-color: var(--seg-bg);
+      padding: 3px;
+      border-radius: 8px;
+      gap: 2px;
     }
 
     /* Drop Stage */
@@ -369,24 +388,19 @@
       align-items: center;
       justify-content: space-between;
       gap: 20px;
-      padding: 22px 24px;
-      border-radius: 14px;
+      padding: 20px 22px;
+      border-radius: 12px;
       border: 1.5px dashed var(--border-seam);
       background-color: var(--bg-surface);
       cursor: pointer;
       transition: border-color var(--t-fast) var(--ease-out),
-                  background-color var(--t-fast) var(--ease-out),
-                  transform var(--t-fast) var(--ease-out);
+                  background-color var(--t-fast) var(--ease-out);
     }
 
     .drop-stage:hover,
     .drop-stage.is-dragover {
-      border-color: var(--oripack-sapphire);
-      background-color: var(--bg-hover);
-    }
-
-    .drop-stage.is-dragover {
-      transform: scale(0.996);
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
     }
 
     .drop-stage-left {
@@ -397,8 +411,8 @@
     }
 
     .drop-mark {
-      width: 46px;
-      height: 46px;
+      width: 42px;
+      height: 42px;
       flex-shrink: 0;
       display: block;
     }
@@ -428,13 +442,13 @@
       cursor: pointer;
     }
 
-    /* Primary Action Button (Single primary CTA per section) */
+    /* Buttons */
     .btn-primary {
       appearance: none;
       border: 0;
-      border-radius: 9px;
-      padding: 10px 18px;
-      background: linear-gradient(135deg, var(--oripack-sapphire), var(--oripack-indigo));
+      border-radius: 8px;
+      padding: 9px 18px;
+      background-color: var(--accent);
       color: var(--text-on-accent);
       font-family: var(--font-sans);
       font-size: var(--text-body);
@@ -442,45 +456,59 @@
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: transform var(--t-fast) var(--ease-out),
+      transition: background-color var(--t-fast) var(--ease-out),
                   opacity var(--t-fast) var(--ease-out);
     }
 
     .btn-primary:hover {
-      opacity: 0.94;
-      transform: translateY(-1px);
-    }
-
-    .btn-primary:active {
-      transform: translateY(0);
+      background-color: var(--accent-hover);
     }
 
     .btn-primary:disabled {
-      opacity: 0.55;
+      opacity: 0.5;
       cursor: not-allowed;
-      transform: none;
+    }
+
+    .btn-secondary {
+      appearance: none;
+      border: 1px solid var(--border-seam);
+      border-radius: 8px;
+      padding: 7px 13px;
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color var(--t-fast) var(--ease-out),
+                  background-color var(--t-fast) var(--ease-out);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
     }
 
     .text-action {
       appearance: none;
       border: 0;
       background: transparent;
-      color: var(--oripack-sapphire);
+      color: var(--accent);
       font-family: var(--font-sans);
       font-size: var(--text-sm);
       font-weight: 600;
       padding: 4px 6px;
       border-radius: 6px;
       cursor: pointer;
-      transition: background-color var(--t-fast) var(--ease-out),
-                  opacity var(--t-fast) var(--ease-out);
+      transition: background-color var(--t-fast) var(--ease-out);
     }
 
     .text-action:hover {
-      background-color: var(--bg-hover);
+      background-color: var(--accent-soft);
     }
 
-    /* Live Progress & Throughput Waveform Strip */
+    /* Progress & Waveform */
     .progress-strip {
       display: flex;
       flex-direction: column;
@@ -505,13 +533,13 @@
     }
 
     .progress-metrics {
-      font-family: var(--font-mono);
       font-size: var(--text-sm);
       color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
     }
 
     .progress-track {
-      height: 7px;
+      height: 6px;
       border-radius: 999px;
       background-color: var(--bar-track);
       overflow: hidden;
@@ -521,17 +549,17 @@
       height: 100%;
       width: 0%;
       border-radius: 999px;
-      background: linear-gradient(90deg, var(--oripack-sapphire), var(--oripack-cyan));
+      background: linear-gradient(90deg, var(--accent), var(--accent-bar-end));
       transition: width 120ms linear;
     }
 
     .waveform-canvas {
       width: 100%;
-      height: 68px;
+      height: 58px;
       display: block;
     }
 
-    /* Clean Data Table (Flat macOS List, Zero Card Cages) */
+    /* Tables */
     .queue-header {
       display: flex;
       align-items: center;
@@ -541,8 +569,6 @@
 
     .table-wrap {
       width: 100%;
-      max-width: 100%;
-      min-width: 0;
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
     }
@@ -574,17 +600,17 @@
     }
 
     table.data-table tbody tr:hover {
-      background-color: var(--bg-hover);
+      background-color: var(--accent-soft);
     }
 
     table.data-table tbody tr.is-selected {
-      background-color: var(--bg-selected);
+      background-color: var(--accent-selected);
     }
 
     table.data-table tbody tr.is-stripped td {
       color: var(--text-muted);
       text-decoration: line-through;
-      opacity: 0.62;
+      opacity: 0.58;
     }
 
     .mono {
@@ -595,6 +621,8 @@
     .num {
       text-align: right;
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      font-size: var(--text-sm);
     }
 
     .text-positive {
@@ -602,13 +630,18 @@
       font-weight: 600;
     }
 
-    /* Inspector Groups Separated by Hairlines */
+    .text-danger {
+      color: var(--text-danger);
+      font-weight: 600;
+    }
+
+    /* Hairline-Separated Inspector */
     .inspector-group {
-      padding: 18px 0;
+      padding: 16px 0;
       border-bottom: 1px solid var(--border-subtle);
       display: flex;
       flex-direction: column;
-      gap: 11px;
+      gap: 10px;
     }
 
     .inspector-group:first-child {
@@ -624,7 +657,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 12px;
     }
 
     .control-label {
@@ -646,7 +679,18 @@
 
     .segmented-full .segmented-btn {
       text-align: center;
-      padding: 7px 6px;
+      padding: 6px 4px;
+    }
+
+    .segmented-three {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .segmented-three .segmented-btn {
+      text-align: center;
+      padding: 6px 4px;
     }
 
     .segmented-two {
@@ -654,27 +698,41 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    /* Native-Style Range Slider */
-    .range-slider {
-      width: 100%;
-      accent-color: var(--oripack-sapphire);
-      cursor: pointer;
-      height: 6px;
-    }
-
-    .slider-scale {
-      display: flex;
-      justify-content: space-between;
+    /* Inputs & Switches */
+    .select-input,
+    .field-input {
+      font-family: var(--font-sans);
       font-size: var(--text-sm);
-      color: var(--text-muted);
+      color: var(--text-primary);
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-seam);
+      border-radius: 7px;
+      padding: 7px 10px;
+      transition: border-color var(--t-fast) var(--ease-out);
     }
 
-    /* Native macOS Switch */
+    .select-input:hover,
+    .field-input:hover {
+      border-color: var(--accent);
+    }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .field-row .field-input {
+      flex: 1;
+      min-width: 0;
+    }
+
     .switch {
       position: relative;
       display: inline-block;
-      width: 42px;
-      height: 24px;
+      width: 40px;
+      height: 22px;
       flex-shrink: 0;
     }
 
@@ -698,16 +756,16 @@
       position: absolute;
       left: 3px;
       top: 3px;
-      width: 18px;
-      height: 18px;
+      width: 16px;
+      height: 16px;
       border-radius: 50%;
       background-color: #FFFFFF;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
+      box-shadow: 0 1px 2px rgba(17, 24, 39, 0.22);
       transition: transform var(--t-fast) var(--ease-out);
     }
 
     .switch input:checked + .switch-track {
-      background-color: var(--oripack-sapphire);
+      background-color: var(--accent);
     }
 
     .switch input:checked + .switch-track::before {
@@ -715,32 +773,14 @@
     }
 
     .switch input:focus-visible + .switch-track {
-      outline: 2px solid var(--oripack-sapphire);
+      outline: 2px solid var(--accent);
       outline-offset: 2px;
-    }
-
-    /* Select & Search Inputs */
-    .select-input,
-    .search-input {
-      font-family: var(--font-sans);
-      font-size: var(--text-sm);
-      color: var(--text-primary);
-      background-color: var(--bg-secondary);
-      border: 1px solid var(--border-seam);
-      border-radius: 8px;
-      padding: 7px 11px;
-      transition: border-color var(--t-fast) var(--ease-out);
-    }
-
-    .select-input:hover,
-    .search-input:hover {
-      border-color: var(--oripack-sapphire);
     }
 
     .kv-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
     }
 
     .kv-row {
@@ -756,9 +796,50 @@
     }
 
     .kv-val {
-      font-family: var(--font-mono);
       color: var(--text-primary);
       text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+    }
+
+    /* Inline Semantic Status Banners (Bomb Warning / Verify / Vault Unlock) */
+    .status-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 11px 16px;
+      border-radius: 9px;
+      font-size: var(--text-sm);
+      flex-wrap: wrap;
+    }
+
+    .status-banner.is-visible {
+      display: flex;
+    }
+
+    .status-banner.warn {
+      background-color: var(--bg-warn-tint);
+      border: 1px solid var(--border-warn);
+      color: var(--text-warn);
+    }
+
+    .status-banner.positive {
+      background-color: var(--bg-positive-tint);
+      border: 1px solid var(--border-positive);
+      color: var(--text-positive);
+    }
+
+    .status-banner.danger {
+      background-color: var(--bg-danger-tint);
+      border: 1px solid var(--border-danger);
+      color: var(--text-danger);
+    }
+
+    .status-banner.neutral {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-seam);
+      color: var(--text-primary);
     }
 
     /* View 2: Archive Explorer */
@@ -766,8 +847,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      padding: 14px 24px;
+      gap: 12px;
+      padding: 12px 24px;
       background-color: var(--bg-secondary);
       border-bottom: 1px solid var(--border-seam);
       flex-wrap: wrap;
@@ -780,16 +861,25 @@
       flex-wrap: wrap;
     }
 
+    .explorer-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
     .explorer-split {
       flex: 1;
       display: grid;
-      grid-template-columns: minmax(0, 1.4fr) minmax(320px, 460px);
-      min-height: calc(100dvh - 210px);
+      grid-template-columns: minmax(0, 1.4fr) minmax(320px, 440px);
+      min-height: calc(100dvh - 205px);
     }
 
     .tree-pane {
-      padding: 18px 24px;
+      padding: 20px 24px;
       background-color: var(--bg-canvas);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
       overflow-x: auto;
     }
 
@@ -799,7 +889,7 @@
       border-left: 1px solid var(--border-seam);
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
       min-width: 0;
     }
 
@@ -819,7 +909,7 @@
     .tree-check {
       width: 15px;
       height: 15px;
-      accent-color: var(--oripack-sapphire);
+      accent-color: var(--accent);
       cursor: pointer;
     }
 
@@ -827,8 +917,8 @@
       flex: 1;
       background-color: var(--bg-secondary);
       border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      padding: 16px;
+      border-radius: 9px;
+      padding: 14px;
       overflow: auto;
       min-height: 220px;
     }
@@ -853,15 +943,15 @@
     }
 
     .preview-svg-stage img {
-      width: 136px;
-      height: 136px;
+      width: 128px;
+      height: 128px;
       display: block;
     }
 
     .extract-feedback {
       font-size: var(--text-sm);
       color: var(--text-positive);
-      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
       min-height: 20px;
     }
 
@@ -882,14 +972,14 @@
       justify-content: space-between;
       gap: 16px;
       flex-wrap: wrap;
-      padding-bottom: 18px;
+      padding-bottom: 16px;
       border-bottom: 1px solid var(--border-seam);
     }
 
     .lab-filters {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
 
@@ -902,12 +992,12 @@
     .chart-block {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
 
     .bar-row {
       display: grid;
-      grid-template-columns: 148px minmax(0, 1fr) 98px;
+      grid-template-columns: 146px minmax(0, 1fr) 96px;
       align-items: center;
       gap: 12px;
     }
@@ -922,7 +1012,7 @@
     }
 
     .bar-track {
-      height: 12px;
+      height: 11px;
       border-radius: 6px;
       background-color: var(--bar-track);
       overflow: hidden;
@@ -935,23 +1025,24 @@
     }
 
     .bar-fill.compress {
-      background: linear-gradient(90deg, var(--oripack-sapphire), #60A5FA);
+      background: linear-gradient(90deg, var(--accent), var(--accent-bar-end));
     }
 
     .bar-fill.decompress {
-      background: linear-gradient(90deg, var(--oripack-indigo), var(--oripack-cyan));
+      background-color: var(--accent);
+      opacity: 0.85;
     }
 
     .bar-fill.baseline {
-      background-color: #64748B;
+      background-color: #6B7280;
     }
 
     .bar-val {
-      font-family: var(--font-mono);
       font-size: var(--text-sm);
       font-weight: 600;
       text-align: right;
       color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
 
@@ -962,10 +1053,10 @@
       margin: 0;
     }
 
-    /* Responsive Breakpoints (Laptop & 390x844 Mobile) */
+    /* Responsive Breakpoints */
     @media (max-width: 980px) {
       .toolbar {
-        padding: 12px 16px;
+        padding: 11px 16px;
         flex-wrap: wrap;
       }
 
@@ -974,7 +1065,7 @@
       }
 
       .telemetry-cell {
-        padding: 12px 16px;
+        padding: 11px 16px;
         border-bottom: 1px solid var(--border-subtle);
       }
 
@@ -1019,8 +1110,6 @@
       .toolbar-nav .segmented-btn {
         padding: 7px 4px;
         text-align: center;
-        white-space: normal;
-        line-height: 1.2;
       }
 
       .telemetry-strip {
@@ -1032,22 +1121,10 @@
         border-right: 0;
       }
 
-      .telemetry-value {
-        white-space: normal;
-      }
-
-      .telemetry-sub {
-        white-space: normal;
-      }
-
       .drop-stage {
         flex-direction: column;
         align-items: stretch;
         padding: 14px;
-      }
-
-      .drop-stage-left {
-        align-items: flex-start;
       }
 
       .btn-primary {
@@ -1056,21 +1133,12 @@
       }
 
       .bar-row {
-        grid-template-columns: 102px minmax(0, 1fr) 78px;
+        grid-template-columns: 104px minmax(0, 1fr) 80px;
         gap: 8px;
       }
 
       .segmented-full {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-
-      .explorer-controls {
-        width: 100%;
-      }
-
-      .explorer-controls .select-input,
-      .explorer-controls .search-input {
-        width: 100%;
       }
     }
 
@@ -1085,11 +1153,10 @@
   </style>
 </head>
 <body>
-  <!-- Single-Line macOS Window Toolbar -->
   <header class="toolbar">
     <a class="brand" href="#fold" aria-label="折匣 Oripack">
       <img class="brand-icon" src="../branding/oripack/Oripack_AppIcon_1024.png" alt="Oripack icon">
-      <span class="brand-wordmark" id="brand-wordmark">折匣 <span class="brand-zh">Oripack</span></span>
+      <span class="brand-wordmark" id="brand-wordmark">折匣 <span class="brand-sub">Oripack</span></span>
     </a>
 
     <nav class="segmented toolbar-nav" role="tablist" aria-label="Workspace views">
@@ -1110,16 +1177,15 @@
     </div>
   </header>
 
-  <!-- Live Performance Telemetry Strip (Speed Front and Center) -->
   <section class="telemetry-strip" aria-label="实时性能遥测">
     <div class="telemetry-cell">
       <span class="telemetry-label" data-i18n="telCompLabel">压缩速度</span>
-      <span class="telemetry-value accent-compress" id="tel-comp-speed">1,296 MB/s</span>
-      <span class="telemetry-sub" id="tel-comp-sub">OriZ (tANS)，M2 Pro 多核并行</span>
+      <span class="telemetry-value accent" id="tel-comp-speed">1,296 MB/s</span>
+      <span class="telemetry-sub" id="tel-comp-sub">OriZ (tANS)，多核并行</span>
     </div>
     <div class="telemetry-cell">
       <span class="telemetry-label" data-i18n="telDecompLabel">解压速度</span>
-      <span class="telemetry-value accent-decompress" id="tel-decomp-speed">5,650 MB/s</span>
+      <span class="telemetry-value" id="tel-decomp-speed">5,650 MB/s</span>
       <span class="telemetry-sub" id="tel-decomp-sub">ARM64 NEON 并行分块解码</span>
     </div>
     <div class="telemetry-cell">
@@ -1128,16 +1194,15 @@
       <span class="telemetry-sub" id="tel-input-sub">原始 94.3 MB · 共 5 个有效文件</span>
     </div>
     <div class="telemetry-cell">
-      <span class="telemetry-label" data-i18n="telIntegrityLabel">校验与洁净度</span>
-      <span class="telemetry-value" id="tel-integrity">XXH64 校验通过</span>
-      <span class="telemetry-sub" id="tel-hygiene-sub">已过滤 2 个 Mac 隐藏文件</span>
+      <span class="telemetry-label" data-i18n="telIntegrityLabel">校验与安全</span>
+      <span class="telemetry-value" id="tel-integrity">XXH64 校验就绪</span>
+      <span class="telemetry-sub" id="tel-hygiene-sub">已过滤 2 个隐藏与冗余项</span>
     </div>
   </section>
 
-  <!-- Interactive Workbench -->
   <main class="workbench">
-    <!-- VIEW 1: Fold & Unfold Workspace -->
-    <section class="view-panel is-visible" id="view-fold" aria-label="Fold and unfold workspace">
+    <!-- VIEW 1: Fold & Unfold Workbench -->
+    <section class="view-panel is-visible" id="view-fold" aria-label="折匣工作台">
       <div class="split-two">
         <div class="stage-pane">
           <div class="view-head">
@@ -1148,13 +1213,25 @@
             </div>
           </div>
 
+          <!-- One-Click Presets -->
+          <div class="preset-bar" id="preset-bar">
+            <span class="preset-bar-label" data-i18n="presetLabel">一键方案</span>
+            <div class="preset-segmented" role="radiogroup" aria-label="Compression presets">
+              <button class="segmented-btn" data-preset="fastOri" aria-pressed="false" data-i18n="preFastOri">极速 .ori</button>
+              <button class="segmented-btn" data-preset="maxOri" aria-pressed="false" data-i18n="preMaxOri">极致 .ori</button>
+              <button class="segmented-btn" data-preset="compatibleZip" aria-pressed="false" data-i18n="preZip">跨平台 .zip</button>
+              <button class="segmented-btn is-active" data-preset="devSourceClean" aria-pressed="true" data-i18n="preSource">源码清理包</button>
+              <button class="segmented-btn" data-preset="privateVault" aria-pressed="false" data-i18n="preVault">加密私密包 .oriv</button>
+            </div>
+          </div>
+
           <div class="drop-stage" id="drop-stage">
             <input class="file-input-hidden" id="file-picker" type="file" multiple aria-label="选择文件">
             <div class="drop-stage-left">
               <img class="drop-mark" src="../branding/oripack/oripack-mark.svg" alt="">
               <div class="drop-copy">
                 <span class="drop-title" id="drop-title" data-i18n="dropTitle">将文件夹、文件或压缩包拖放到此处</span>
-                <span class="drop-desc" id="drop-desc" data-i18n="dropDesc">支持 ZIP、TAR、GZIP、LZ4、OriZ、OriBWT 及支持随机索引的 ORI 容器，点击可直接选取本地文件。</span>
+                <span class="drop-desc" id="drop-desc" data-i18n="dropDesc">支持 .ori、.oriv 加密包、.zip、.tar.* 与 .001 分卷包，点击可直接选取本地文件。</span>
               </div>
             </div>
             <button class="btn-primary" type="button" id="run-action-btn">折匣打包 (5 项)</button>
@@ -1162,7 +1239,7 @@
 
           <div class="progress-strip" aria-live="polite">
             <div class="progress-row">
-              <span class="progress-status" id="progress-status">准备将 94.3 MB 折叠为 Workspace_Build.oriz</span>
+              <span class="progress-status" id="progress-status">准备将 94.3 MB 折叠为 Workspace_Build.ori</span>
               <span class="progress-metrics" id="progress-metrics">预计耗时: 73 ms</span>
             </div>
             <div class="progress-track">
@@ -1184,7 +1261,7 @@
                   <th data-i18n="colKind">类型</th>
                   <th class="num" data-i18n="colOriginal">原始大小</th>
                   <th class="num" data-i18n="colOutput">输出大小</th>
-                  <th class="num" data-i18n="colSaved">节省空间</th>
+                  <th class="num" data-i18n="colSaved">状态 / 节省</th>
                 </tr>
               </thead>
               <tbody id="queue-tbody"></tbody>
@@ -1192,49 +1269,62 @@
           </div>
         </div>
 
-        <aside class="inspector-pane" aria-label="Compression settings">
+        <!-- Hairline-Separated Inspector -->
+        <aside class="inspector-pane" aria-label="压缩与安全设置">
           <div class="inspector-group">
-            <h2 class="section-heading" style="margin: 0;" data-i18n="codecEngine">压缩算法引擎</h2>
+            <h2 class="section-heading" style="margin: 0;" data-i18n="codecEngine">算法与容器</h2>
             <div class="segmented segmented-full" role="radiogroup" aria-label="Codec selection">
               <button class="segmented-btn" data-codec="lz4" aria-pressed="false">OriLZ4</button>
-              <button class="segmented-btn" data-codec="deflate" aria-pressed="false">ZIP</button>
+              <button class="segmented-btn" data-codec="deflate" aria-pressed="false">Deflate</button>
               <button class="segmented-btn is-active" data-codec="oriz" aria-pressed="true">OriZ</button>
               <button class="segmented-btn" data-codec="oribwt" aria-pressed="false">OriBWT</button>
+            </div>
+            <div class="segmented segmented-three" role="radiogroup" aria-label="Container format">
+              <button class="segmented-btn is-active" data-format="ori" aria-pressed="true">.ori</button>
+              <button class="segmented-btn" data-format="zip" aria-pressed="false">.zip</button>
+              <button class="segmented-btn" data-format="tar" aria-pressed="false">.tar.*</button>
+            </div>
+            <div class="segmented segmented-three" role="radiogroup" aria-label="Compression level">
+              <button class="segmented-btn" data-level="fast" aria-pressed="false" data-i18n="lvlFast">极速</button>
+              <button class="segmented-btn is-active" data-level="balanced" aria-pressed="true" data-i18n="lvlBal">均衡</button>
+              <button class="segmented-btn" data-level="max" aria-pressed="false" data-i18n="lvlMax">极限</button>
             </div>
             <p class="body-muted" id="codec-summary">自研 LZ77 + 4 路交错 tANS 熵编码与并行分块，兼具高压缩率与数 GB/s 极速解压。</p>
           </div>
 
           <div class="inspector-group">
+            <h2 class="section-heading" style="margin: 0;" data-i18n="securitySplit">加密与分卷</h2>
             <div class="control-row">
-              <label class="control-label" for="level-slider" data-i18n="speedRatioLevel">速度与压缩率档位</label>
-              <span class="mono" id="level-label">均衡 (5)</span>
+              <label class="control-label" for="vault-password" data-i18n="aesPassword">AES-256 密码保护</label>
+              <span class="control-hint" id="vault-status-hint" data-i18n="vaultOff">未加密</span>
             </div>
-            <input class="range-slider" id="level-slider" type="range" min="1" max="9" value="5" step="1">
-            <div class="slider-scale">
-              <span data-i18n="scaleFast">极速 (1)</span>
-              <span data-i18n="scaleBal">均衡 (5)</span>
-              <span data-i18n="scaleMax">极限 (9)</span>
+            <div class="field-row">
+              <input class="field-input" id="vault-password" type="password" placeholder="留空不加密，输入密码自动封装 .oriv" data-i18n-placeholder="vaultPh" autocomplete="new-password">
+              <button class="text-action" type="button" id="toggle-pwd-btn" data-i18n="showPwd">显示</button>
+            </div>
+
+            <div class="control-row" style="margin-top: 4px;">
+              <div>
+                <label class="control-label" for="split-select" data-i18n="splitSize">分卷大小</label>
+                <div class="control-hint" data-i18n="splitHint">按固定容量切分为 .001、.002 分卷</div>
+              </div>
+              <select class="select-input" id="split-select">
+                <option value="none" selected data-i18n="splitNone">不分卷</option>
+                <option value="10">10 MB</option>
+                <option value="25">25 MB</option>
+                <option value="100">100 MB</option>
+                <option value="700">700 MB</option>
+                <option value="4096">4 GB</option>
+              </select>
             </div>
           </div>
 
           <div class="inspector-group">
+            <h2 class="section-heading" style="margin: 0;" data-i18n="smartFilterTitle">智能过滤规则</h2>
             <div class="control-row">
               <div>
-                <div class="control-label" data-i18n="parallelThreads">并行线程模式</div>
-                <div class="control-hint" data-i18n="parallelHint">在 Apple Silicon 多核上分块并行处理</div>
-              </div>
-              <div class="segmented segmented-two" role="radiogroup" aria-label="Thread mode">
-                <button class="segmented-btn is-active" data-threads="multi" aria-pressed="true" data-i18n="multiCore">多核并行</button>
-                <button class="segmented-btn" data-threads="single" aria-pressed="false" data-i18n="singleThread">单线程</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="inspector-group">
-            <div class="control-row">
-              <div>
-                <label class="control-label" for="clean-mac-toggle" data-i18n="cleanMac">清理 Mac 隐藏文件</label>
-                <div class="control-hint" data-i18n="cleanMacHint">自动剥离 .DS_Store、__MACOSX 与 ._* 文件</div>
+                <label class="control-label" for="clean-mac-toggle" data-i18n="cleanMac">Mac 隐藏文件</label>
+                <div class="control-hint">.DS_Store, __MACOSX, ._*</div>
               </div>
               <label class="switch">
                 <input type="checkbox" id="clean-mac-toggle" checked>
@@ -1242,11 +1332,50 @@
               </label>
             </div>
 
-            <div class="control-row" style="margin-top: 8px;">
+            <div class="control-row">
               <div>
-                <label class="control-label" for="cjk-encoding-select" data-i18n="filenameEnc">文件名编码</label>
-                <div class="control-hint" data-i18n="filenameEncHint">防止 Windows 中文与日文 ZIP 乱码</div>
+                <label class="control-label" for="clean-vcs-toggle" data-i18n="cleanVcs">版本控制目录</label>
+                <div class="control-hint">.git, .svn</div>
               </div>
+              <label class="switch">
+                <input type="checkbox" id="clean-vcs-toggle" checked>
+                <span class="switch-track"></span>
+              </label>
+            </div>
+
+            <div class="control-row">
+              <div>
+                <label class="control-label" for="clean-build-toggle" data-i18n="cleanBuild">依赖与构建产物</label>
+                <div class="control-hint">node_modules, .build, DerivedData, target</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="clean-build-toggle" checked>
+                <span class="switch-track"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="inspector-group">
+            <h2 class="section-heading" style="margin: 0;" data-i18n="execPostTitle">并行与完成后动作</h2>
+            <div class="control-row">
+              <div class="control-label" data-i18n="parallelThreads">多核并行加速</div>
+              <label class="switch">
+                <input type="checkbox" id="multicore-toggle" checked>
+                <span class="switch-track"></span>
+              </label>
+            </div>
+
+            <div class="control-row">
+              <label class="control-label" for="post-action-select" data-i18n="postAction">完成后动作</label>
+              <select class="select-input" id="post-action-select">
+                <option value="reveal" selected data-i18n="postReveal">在访达中显示</option>
+                <option value="trash" data-i18n="postTrash">源文件移至废纸篓</option>
+                <option value="notify" data-i18n="postNotify">仅系统通知</option>
+              </select>
+            </div>
+
+            <div class="control-row">
+              <label class="control-label" for="cjk-encoding-select" data-i18n="filenameEnc">文件名编码</label>
               <select class="select-input" id="cjk-encoding-select">
                 <option value="auto" selected data-i18n="encAuto">自动识别</option>
                 <option value="utf8">UTF-8</option>
@@ -1260,20 +1389,20 @@
             <h2 class="section-heading" style="margin: 0;" data-i18n="outputSummary">输出摘要</h2>
             <div class="kv-list">
               <div class="kv-row">
-                <span class="kv-key" data-i18n="sumContainerKey">归档容器</span>
-                <span class="kv-val" id="sum-container">.ori (并行随机索引)</span>
+                <span class="kv-key" data-i18n="sumExtKey">目标格式</span>
+                <span class="kv-val" id="sum-ext">.ori</span>
               </div>
               <div class="kv-row">
-                <span class="kv-key" data-i18n="sumChecksumKey">完整性校验</span>
+                <span class="kv-key" data-i18n="sumChecksumKey">完整性与加密</span>
                 <span class="kv-val" id="sum-checksum">XXH64 + 硬件 CRC32</span>
               </div>
               <div class="kv-row">
-                <span class="kv-key" data-i18n="sumInteropKey">生态互通</span>
-                <span class="kv-val" id="sum-interop">Oripack 原生并行容器</span>
+                <span class="kv-key" data-i18n="sumSplitKey">分卷策略</span>
+                <span class="kv-val" id="sum-split">单文件归档</span>
               </div>
               <div class="kv-row">
                 <span class="kv-key" data-i18n="sumThirdPartyKey">第三方压缩库</span>
-                <span class="kv-val" data-i18n="sumThirdPartyVal">零依赖（100% 纯自研 C17）</span>
+                <span class="kv-val" data-i18n="sumThirdPartyVal">零依赖（纯自研 C17）</span>
               </div>
             </div>
           </div>
@@ -1288,29 +1417,52 @@
           <label class="control-hint" for="archive-select" data-i18n="expArchive">压缩包</label>
           <select class="select-input" id="archive-select">
             <option value="finance" data-i18n="optFinance">Release_2026_Finance.zip (Windows 传统中文编码)</option>
-            <option value="source" data-i18n="optSource">OripackCore_v1.ori (并行随机索引容器)</option>
-            <option value="assets" data-i18n="optAssets">Design_System.tar.oriz (洁净 macOS 打包)</option>
+            <option value="vault" data-i18n="optVault">Board_Secrets_2026.oriv (AES-256-GCM 加密私密包)</option>
+            <option value="bomb" data-i18n="optBomb">Untrusted_Payload.zip (高压缩比炸包预警示例)</option>
+            <option value="source" data-i18n="optSource">OripackCore_v2.ori (并行随机索引容器)</option>
           </select>
 
           <label class="control-hint" for="explorer-encoding" data-i18n="expEncoding">编码</label>
           <select class="select-input" id="explorer-encoding">
-            <option value="auto" selected data-i18n="expEncAuto">自动（已修复 CJK 乱码）</option>
-            <option value="utf8" data-i18n="expEncUtf8">原始 UTF-8（未修复）</option>
-            <option value="gbk" data-i18n="expEncGbk">GBK（简体中文）</option>
-            <option value="sjis" data-i18n="expEncSjis">Shift-JIS（日文）</option>
+            <option value="auto" selected data-i18n="expEncAuto">自动（修复 CJK）</option>
+            <option value="utf8" data-i18n="expEncUtf8">原始 UTF-8</option>
+            <option value="gbk">GBK</option>
+            <option value="sjis">Shift-JIS</option>
           </select>
 
-          <input class="search-input" id="explorer-search" type="search" placeholder="按名称筛选条目" data-i18n-placeholder="expSearchPh" aria-label="筛选归档条目">
+          <input class="field-input" id="explorer-search" type="search" placeholder="按名称筛选条目" data-i18n-placeholder="expSearchPh" aria-label="筛选归档条目">
         </div>
 
-        <button class="btn-primary" type="button" id="extract-selected-btn">提取所选 (2 个文件)</button>
+        <div class="explorer-actions">
+          <button class="btn-secondary" type="button" id="verify-archive-btn" data-i18n="verifyBtn">校验完整性</button>
+          <button class="btn-primary" type="button" id="extract-selected-btn">提取所选 (2 个文件)</button>
+        </div>
       </div>
 
       <div class="explorer-split">
         <div class="tree-pane">
-          <div class="view-head" style="margin-bottom: 14px;">
+          <div class="view-head">
             <h1 class="view-title" data-i18n="expTitle">免解压直接浏览并提取单文件</h1>
             <span class="body-muted" id="explorer-toc-meta">中央目录读取耗时 0.4 ms</span>
+          </div>
+
+          <!-- Archive Bomb Warning Banner -->
+          <div class="status-banner warn" id="bomb-banner" role="alert">
+            <span id="bomb-banner-text"></span>
+          </div>
+
+          <!-- Encrypted .oriv Vault Prompt -->
+          <div class="status-banner neutral" id="vault-unlock-banner">
+            <span id="vault-unlock-label" data-i18n="vaultPromptText">此文件为 AES-256-GCM 加密私密包（示例密码：oripack）</span>
+            <div class="field-row" style="width: auto;">
+              <input class="field-input" id="explorer-vault-pwd" type="password" placeholder="输入解压密码" data-i18n-placeholder="vaultUnlockPh" style="width: 170px;">
+              <button class="btn-secondary" type="button" id="unlock-vault-btn" data-i18n="unlockBtn">解锁浏览</button>
+            </div>
+          </div>
+
+          <!-- Integrity Verification Banner -->
+          <div class="status-banner" id="verify-banner" aria-live="polite">
+            <span id="verify-banner-text"></span>
           </div>
 
           <div class="table-wrap">
@@ -1332,7 +1484,7 @@
         <aside class="preview-pane" aria-label="快速预览">
           <div class="view-head">
             <h2 class="section-heading" style="margin: 0;" id="preview-filename" data-i18n="previewTitle">快速预览</h2>
-            <span class="mono" id="preview-meta">选择文件</span>
+            <span class="num" id="preview-meta">选择文件</span>
           </div>
 
           <div class="preview-surface" id="preview-surface"></div>
@@ -1343,12 +1495,12 @@
       </div>
     </section>
 
-    <!-- VIEW 3: Performance Lab (Apple Silicon M2 Pro Benchmark Studio) -->
+    <!-- VIEW 3: Performance Lab -->
     <section class="view-panel" id="view-lab" aria-label="性能实验室">
       <div class="lab-wrap">
         <div class="lab-controls">
           <div>
-            <h1 class="view-title" data-i18n="labTitle">Apple Silicon M2 Pro 压缩性能实验室</h1>
+            <h1 class="view-title" data-i18n="labTitle">Apple Silicon 实时压缩性能实验室</h1>
             <p class="body-muted" id="lab-subtitle" data-i18n="labSub">对比纯自研 C17 + ARM64 NEON 引擎与 macOS 系统自带 /usr/bin/gzip。</p>
           </div>
 
@@ -1391,7 +1543,7 @@
                   <th class="num" data-i18n="bColComp">压缩速度 (MB/s)</th>
                   <th class="num" data-i18n="bColDecomp">解压速度 (MB/s)</th>
                   <th class="num" data-i18n="bColSaved">节省空间</th>
-                  <th class="num" data-i18n="bColRatio">压缩率 (输出 / 原始)</th>
+                  <th class="num" data-i18n="bColRatio">压缩率</th>
                 </tr>
               </thead>
               <tbody id="bench-tbody"></tbody>
@@ -1408,63 +1560,56 @@
     (function () {
       'use strict';
 
-      /* Real Apple Silicon M2 Pro OripackBench (release) codec profiles */
       const CODECS = {
         lz4: {
           name: 'OriLZ4',
-          ext: '.lz4',
-          container: '.lz4 (Frame 0x184D2204)',
-          checksum: 'XXH32 frame + block checksum',
-          interop: 'Spec-exact LZ4 Frame compatible',
-          summary: 'Ultra-fast LZ77 block and frame engine with NEON 16-byte match scanning and wild-copy decode.',
           single: { comp: 1024, decomp: 2280, ratio: 0.365 },
           multi:  { comp: 4694, decomp: 7023, ratio: 0.365 }
         },
         deflate: {
-          name: 'OriDeflate / ZIP',
-          ext: '.zip',
-          container: '.zip (PKWARE + ZIP64)',
-          checksum: 'ARMv8 hardware CRC32 (16 GB/s)',
-          interop: '100% macOS unzip and gzip compatible',
-          summary: 'RFC 1951 DEFLATE with package-merge canonical Huffman, hash-chain lazy matching, and 2-level 64-bit lookup decode.',
+          name: 'OriDeflate',
           single: { comp: 168, decomp: 2224, ratio: 0.212 },
           multi:  { comp: 1053, decomp: 6086, ratio: 0.212 }
         },
         oriz: {
           name: 'OriZ (tANS)',
-          ext: '.oriz',
-          container: '.ori (parallel random-access TOC)',
-          checksum: 'XXH64 + ARMv8 CRC32',
-          interop: 'Oripack native parallel container',
-          summary: 'Clean-room LZ77 with 3-entry repeat-offset cache and 4-way interleaved tANS entropy coding for high ratio and multi-GB/s decode.',
           single: { comp: 211, decomp: 2038, ratio: 0.192 },
           multi:  { comp: 1296, decomp: 5650, ratio: 0.192 }
         },
         oribwt: {
           name: 'OriBWT',
-          ext: '.oribwt',
-          container: '.ori (SA-IS BWT + MTF + RLE-0 + Huffman)',
-          checksum: 'XXH64 verified blocks',
-          interop: 'Oripack archival text container',
-          summary: 'Parallel block linear-time SA-IS Burrows-Wheeler Transform with Move-To-Front and clustered canonical Huffman for maximum text density.',
           single: { comp: 39, decomp: 91, ratio: 0.160 },
           multi:  { comp: 228, decomp: 480, ratio: 0.160 }
         }
       };
 
+      const PRESETS = {
+        fastOri:        { codec: 'lz4',     format: 'ori', level: 'fast',     cleanMac: true, cleanVcs: false, cleanBuild: false, vault: false },
+        maxOri:         { codec: 'oribwt',  format: 'ori', level: 'max',      cleanMac: true, cleanVcs: false, cleanBuild: false, vault: false },
+        compatibleZip:  { codec: 'deflate', format: 'zip', level: 'balanced', cleanMac: true, cleanVcs: false, cleanBuild: false, vault: false },
+        devSourceClean: { codec: 'oriz',    format: 'ori', level: 'balanced', cleanMac: true, cleanVcs: true,  cleanBuild: true,  vault: false },
+        privateVault:   { codec: 'oriz',    format: 'ori', level: 'balanced', cleanMac: true, cleanVcs: false, cleanBuild: false, vault: true  }
+      };
+
       const SAMPLE_QUEUE = [
-        { name: 'OripackCore_Sources/', kind: 'Folder', size: 28.4 * 1024 * 1024, meta: false, ratioBias: 0.94 },
-        { name: 'Telemetry_2026_Q4.json', kind: 'JSON log', size: 34.8 * 1024 * 1024, meta: false, ratioBias: 0.56 },
-        { name: 'Design_Assets_4K.svg', kind: 'Vector archive', size: 12.6 * 1024 * 1024, meta: false, ratioBias: 0.78 },
-        { name: 'Release_Notes_中文版.md', kind: 'Markdown', size: 4.2 * 1024 * 1024, meta: false, ratioBias: 0.84 },
-        { name: 'Kernel_Trace.bin', kind: 'Structured binary', size: 14.3 * 1024 * 1024, meta: false, ratioBias: 1.48 },
-        { name: '.DS_Store', kind: 'Mac metadata', size: 18 * 1024, meta: true, ratioBias: 1.0 },
-        { name: '__MACOSX/._Release_Notes.md', kind: 'AppleDouble', size: 4 * 1024, meta: true, ratioBias: 1.0 }
+        { name: 'OripackCore_Sources/', kind: 'Folder', size: 28.4 * 1024 * 1024, tag: 'normal', ratioBias: 0.94 },
+        { name: 'Telemetry_2026_Q4.json', kind: 'JSON log', size: 34.8 * 1024 * 1024, tag: 'normal', ratioBias: 0.56 },
+        { name: 'Design_Assets_4K.svg', kind: 'Vector archive', size: 12.6 * 1024 * 1024, tag: 'normal', ratioBias: 0.78 },
+        { name: 'Release_Notes_中文版.md', kind: 'Markdown', size: 4.2 * 1024 * 1024, tag: 'normal', ratioBias: 0.84 },
+        { name: 'Kernel_Trace.bin', kind: 'Structured binary', size: 14.3 * 1024 * 1024, tag: 'normal', ratioBias: 1.48 },
+        { name: '.DS_Store', kind: 'Mac metadata', size: 18 * 1024, tag: 'mac', ratioBias: 1.0 },
+        { name: '__MACOSX/._Release_Notes.md', kind: 'AppleDouble', size: 4 * 1024, tag: 'mac', ratioBias: 1.0 },
+        { name: '.git/objects/', kind: 'VCS metadata', size: 19.2 * 1024 * 1024, tag: 'vcs', ratioBias: 1.0 },
+        { name: 'node_modules/', kind: 'Build artifact', size: 142.0 * 1024 * 1024, tag: 'build', ratioBias: 1.0 }
       ];
 
       const ARCHIVES = {
         finance: {
           tocTime: '0.4 ms',
+          bombRisk: false,
+          encrypted: false,
+          verifyValid: true,
+          verifyThroughput: 4280,
           entries: [
             {
               id: 'f1', folder: false, depth: 0, checked: true,
@@ -1488,7 +1633,7 @@
               },
               orig: 84200, packed: 24190, crc: '0x71E20B44',
               kind: 'text',
-              preview: '# Oripack 折匣 交互评审纪要\n\n1. 主窗口直接进入可操作压缩工作台，无营销首屏。\n2. 中日文传统 Windows ZIP 自动检测 GBK 与 Shift-JIS 编码，无需手工解压再修复。\n3. 实时显示单核与多核压缩/解压吞吐量 (MB/s)。'
+              preview: '# Oripack 折匣 v2.0 交互评审纪要\n\n1. 支持一键方案、AES-256-GCM 加密私密包与智能分卷。\n2. 免解压浏览内置完整性校验与炸包风险检测。\n3. 自动识别 Windows GBK / Shift-JIS 文件名编码。'
             },
             {
               id: 'f3', folder: true, depth: 0, checked: false,
@@ -1500,7 +1645,7 @@
               },
               orig: 0, packed: 0, crc: 'Directory',
               kind: 'folder',
-              preview: 'Folder entry with 2 files. Select any nested file to preview without extracting the archive.'
+              preview: 'Folder entry containing 2 files.'
             },
             {
               id: 'f4', folder: false, depth: 1, checked: false,
@@ -1512,7 +1657,7 @@
               },
               orig: 19400, packed: 6120, crc: '0x39B05F1A',
               kind: 'text',
-              preview: 'Oripack クイックスタート\n\nアーカイブをウィンドウへドロップするだけで、展開せずに中身を一覧表示し、必要なファイルだけ高速抽出できます。'
+              preview: 'Oripack クイックスタート\nアーカイブを展開せずに中身を一覧表示し、必要なファイルだけ高速抽出できます。'
             },
             {
               id: 'f5', folder: false, depth: 1, checked: false,
@@ -1528,15 +1673,70 @@
             }
           ]
         },
+        vault: {
+          tocTime: '1.2 ms',
+          bombRisk: false,
+          encrypted: true,
+          unlocked: false,
+          password: 'oripack',
+          verifyValid: true,
+          verifyThroughput: 3610,
+          entries: [
+            {
+              id: 'v1', folder: false, depth: 0, checked: true,
+              names: { auto: '2026_Board_Resolution.pdf.txt', utf8: '2026_Board_Resolution.pdf.txt', gbk: '2026_Board_Resolution.pdf.txt', sjis: '2026_Board_Resolution.pdf.txt' },
+              orig: 512400, packed: 128900, crc: 'AES-GCM:OK',
+              kind: 'text',
+              preview: 'Oripack Vault (.oriv) Decrypted Content\nCipher: AES-256-GCM + HKDF-SHA256\nStatus: Authenticated tag verified.\nConfidential Board Resolution Q4 2026.'
+            },
+            {
+              id: 'v2', folder: false, depth: 0, checked: true,
+              names: { auto: 'Signing_Certificate_Notes.md', utf8: 'Signing_Certificate_Notes.md', gbk: 'Signing_Certificate_Notes.md', sjis: 'Signing_Certificate_Notes.md' },
+              orig: 14800, packed: 4120, crc: 'AES-GCM:OK',
+              kind: 'text',
+              preview: '# Vault Integrity Notes\nZero third-party crypto dependencies. Powered by Apple CryptoKit AES.GCM and SHA256.'
+            }
+          ]
+        },
+        bomb: {
+          tocTime: '0.2 ms',
+          bombRisk: true,
+          bombRatio: 1840,
+          bombUncompressed: '14.8 GB',
+          bombPacked: '8.2 MB',
+          encrypted: false,
+          verifyValid: false,
+          verifyThroughput: 1920,
+          entries: [
+            {
+              id: 'b1', folder: false, depth: 0, checked: false,
+              names: { auto: 'zeros_bomb_01.bin', utf8: 'zeros_bomb_01.bin', gbk: 'zeros_bomb_01.bin', sjis: 'zeros_bomb_01.bin' },
+              orig: 7945689088, packed: 4312000, crc: '0xBAD0F00D',
+              kind: 'text',
+              preview: '[Preview paused] Entry expands to 7.40 GB (ratio 1842x). Verify safety before extracting to disk.'
+            },
+            {
+              id: 'b2', folder: false, depth: 0, checked: false,
+              names: { auto: 'zeros_bomb_02.bin', utf8: 'zeros_bomb_02.bin', gbk: 'zeros_bomb_02.bin', sjis: 'zeros_bomb_02.bin' },
+              orig: 7945689088, packed: 4291000, crc: '0xBAD0F00E',
+              kind: 'text',
+              preview: '[Preview paused] Entry expands to 7.40 GB (ratio 1851x). Verify safety before extracting to disk.'
+            }
+          ]
+        },
         source: {
-          tocTime: '0.003 ms',
+          tocTime: '0.03 ms',
+          bombRisk: false,
+          encrypted: false,
+          verifyValid: true,
+          verifyThroughput: 6140,
           entries: [
             {
               id: 's1', folder: false, depth: 0, checked: true,
-              names: { auto: 'Sources/OripackCore/lz4_engine.c', utf8: 'Sources/OripackCore/lz4_engine.c', gbk: 'Sources/OripackCore/lz4_engine.c', sjis: 'Sources/OripackCore/lz4_engine.c' },
-              orig: 42600, packed: 11840, crc: 'XXH64:9E4A11B0',
+              names: { auto: 'Sources/OripackArchive/OripackV2Features.swift', utf8: 'Sources/OripackArchive/OripackV2Features.swift', gbk: 'Sources/OripackArchive/OripackV2Features.swift', sjis: 'Sources/OripackArchive/OripackV2Features.swift' },
+              orig: 31200, packed: 7420, crc: 'XXH64:9E4A11B0',
               kind: 'text',
-              preview: '/* Clean-room ARM64 NEON 16-byte match length scan */\nstatic inline size_t oripack_match_len_neon(const uint8_t *a, const uint8_t *b, const uint8_t *limit) {\n    const uint8_t *start = a;\n    while (a + 16 <= limit) {\n        uint8x16_t va = vld1q_u8(a);\n        uint8x16_t vb = vld1q_u8(b);\n        uint8x16_t cmp = vceqq_u8(va, vb);\n        uint64x2_t pairs = vreinterpretq_u64_u8(cmp);\n        uint64_t lo = ~vgetq_lane_u64(pairs, 0);\n        if (lo) return (size_t)(a - start) + (__builtin_ctzll(lo) >> 3);\n        uint64_t hi = ~vgetq_lane_u64(pairs, 1);\n        if (hi) return (size_t)(a - start) + 8 + (__builtin_ctzll(hi) >> 3);\n        a += 16; b += 16;\n    }\n    while (a < limit && *a == *b) { a++; b++; }\n    return (size_t)(a - start);\n}'
+              preview: 'import Foundation\nimport CryptoKit\nimport OripackSwift\n\n// Clean-room v2.0 features: Verifier, AES-256-GCM Vault, Splitter, Exclusion Filters, Archive Bomb Analyzer.'
             },
             {
               id: 's2', folder: false, depth: 0, checked: true,
@@ -1544,32 +1744,6 @@
               orig: 14800, packed: 4620, crc: 'XXH64:51C802F3',
               kind: 'text',
               preview: '#include <arm_acle.h>\n\nuint32_t oripack_crc32_hw(uint32_t seed, const uint8_t *buf, size_t len) {\n    uint32_t crc = ~seed;\n    while (len >= 8) {\n        uint64_t v; memcpy(&v, buf, 8);\n        crc = __crc32cd(crc, v);\n        buf += 8; len -= 8;\n    }\n    while (len--) crc = __crc32cb(crc, *buf++);\n    return ~crc;\n}'
-            },
-            {
-              id: 's3', folder: false, depth: 0, checked: false,
-              names: { auto: 'Package.swift', utf8: 'Package.swift', gbk: 'Package.swift', sjis: 'Package.swift' },
-              orig: 2450, packed: 890, crc: 'XXH64:3F02A91E',
-              kind: 'text',
-              preview: '// swift-tools-version: 6.0\nimport PackageDescription\n\nlet package = Package(\n    name: "Oripack",\n    platforms: [.macOS(.v14)],\n    dependencies: [], // Zero third-party compression libraries\n    targets: [\n        .target(name: "OripackCore"),\n        .target(name: "OripackSwift", dependencies: ["OripackCore"]),\n        .target(name: "OripackArchive", dependencies: ["OripackSwift"]),\n        .executableTarget(name: "OripackApp", dependencies: ["OripackSwift", "OripackArchive"])\n    ]\n)'
-            }
-          ]
-        },
-        assets: {
-          tocTime: '0.3 ms',
-          entries: [
-            {
-              id: 'a1', folder: false, depth: 0, checked: true,
-              names: { auto: 'oripack-mark.svg', utf8: 'oripack-mark.svg', gbk: 'oripack-mark.svg', sjis: 'oripack-mark.svg' },
-              orig: 2907, packed: 1042, crc: 'XXH64:8D12C400',
-              kind: 'svg',
-              preview: '../branding/oripack/oripack-mark.svg'
-            },
-            {
-              id: 'a2', folder: false, depth: 0, checked: true,
-              names: { auto: 'tokens.json', utf8: 'tokens.json', gbk: 'tokens.json', sjis: 'tokens.json' },
-              orig: 6120, packed: 1480, crc: 'XXH64:14AB90EF',
-              kind: 'text',
-              preview: '{\n  "sapphire": "#2563EB",\n  "cyan": "#06B6D4",\n  "indigo": "#3730A3",\n  "silver": "#CBD5E1",\n  "slate900": "#0F172A",\n  "slate50": "#F8FAFC"\n}'
             }
           ]
         }
@@ -1653,61 +1827,84 @@
           telCompLabel: '压缩速度',
           telDecompLabel: '解压速度',
           telRatioLabel: '预计输出体积',
-          telIntegrityLabel: '校验与洁净度',
+          telIntegrityLabel: '校验与安全',
           opFold: '折匣（压缩）',
           opUnfold: '拆匣（解压）',
+          presetLabel: '一键方案',
+          preFastOri: '极速 .ori',
+          preMaxOri: '极致 .ori',
+          preZip: '跨平台 .zip',
+          preSource: '源码清理包',
+          preVault: '加密私密包 .oriv',
           dropTitle: '将文件夹、文件或压缩包拖放到此处',
-          dropDesc: '支持 ZIP、TAR、GZIP、LZ4、OriZ、OriBWT 及支持随机索引的 ORI 容器，点击可直接选取本地文件。',
+          dropDesc: '支持 .ori、.oriv 加密包、.zip、.tar.* 与 .001 分卷包，点击可直接选取本地文件。',
           queuedItems: '待处理列表',
           loadSample: '加载示例工程',
           colName: '名称',
           colKind: '类型',
           colOriginal: '原始大小',
           colOutput: '输出大小',
-          colSaved: '节省空间',
-          codecEngine: '压缩算法引擎',
-          speedRatioLevel: '速度与压缩率档位',
-          scaleFast: '极速 (1)',
-          scaleBal: '均衡 (5)',
-          scaleMax: '极限 (9)',
-          parallelThreads: '并行线程模式',
-          parallelHint: '在 Apple Silicon 多核上分块并行处理',
-          multiCore: '多核并行',
-          singleThread: '单线程',
-          cleanMac: '清理 Mac 隐藏文件',
-          cleanMacHint: '自动剥离 .DS_Store、__MACOSX 与 ._* 文件',
+          colSaved: '状态 / 节省',
+          codecEngine: '算法与容器',
+          lvlFast: '极速',
+          lvlBal: '均衡',
+          lvlMax: '极限',
+          securitySplit: '加密与分卷',
+          aesPassword: 'AES-256 密码保护',
+          vaultOff: '未加密',
+          vaultOn: 'AES-256-GCM (.oriv)',
+          vaultPh: '留空不加密，输入密码自动封装 .oriv',
+          showPwd: '显示',
+          hidePwd: '隐藏',
+          splitSize: '分卷大小',
+          splitHint: '按固定容量切分为 .001、.002 分卷',
+          splitNone: '不分卷',
+          smartFilterTitle: '智能过滤规则',
+          cleanMac: 'Mac 隐藏文件',
+          cleanVcs: '版本控制目录',
+          cleanBuild: '依赖与构建产物',
+          execPostTitle: '并行与完成后动作',
+          parallelThreads: '多核并行加速',
+          postAction: '完成后动作',
+          postReveal: '在访达中显示',
+          postTrash: '源文件移至废纸篓',
+          postNotify: '仅系统通知',
           filenameEnc: '文件名编码',
-          filenameEncHint: '防止 Windows 中文与日文 ZIP 乱码',
           encAuto: '自动识别',
           outputSummary: '输出摘要',
-          sumContainerKey: '归档容器',
-          sumChecksumKey: '完整性校验',
-          sumInteropKey: '生态互通',
+          sumExtKey: '目标格式',
+          sumChecksumKey: '完整性与加密',
+          sumSplitKey: '分卷策略',
           sumThirdPartyKey: '第三方压缩库',
-          sumThirdPartyVal: '零依赖（100% 纯自研 C17）',
+          sumThirdPartyVal: '零依赖（纯自研 C17）',
           expArchive: '压缩包',
           optFinance: 'Release_2026_Finance.zip (Windows 传统中文编码)',
-          optSource: 'OripackCore_v1.ori (并行随机索引容器)',
-          optAssets: 'Design_System.tar.oriz (洁净 macOS 打包)',
+          optVault: 'Board_Secrets_2026.oriv (AES-256-GCM 加密私密包)',
+          optBomb: 'Untrusted_Payload.zip (高压缩比炸包预警示例)',
+          optSource: 'OripackCore_v2.ori (并行随机索引容器)',
           expEncoding: '编码',
-          expEncAuto: '自动（已修复 CJK 乱码）',
-          expEncUtf8: '原始 UTF-8（未修复）',
-          expEncGbk: 'GBK（简体中文）',
-          expEncSjis: 'Shift-JIS（日文）',
+          expEncAuto: '自动（修复 CJK）',
+          expEncUtf8: '原始 UTF-8',
           expSearchPh: '按名称筛选条目',
+          verifyBtn: '校验完整性',
           expTitle: '免解压直接浏览并提取单文件',
+          vaultPromptText: '此文件为 AES-256-GCM 加密私密包（示例密码：oripack）',
+          vaultUnlockPh: '输入解压密码',
+          unlockBtn: '解锁浏览',
           expColPath: '条目路径',
           expColOrig: '原始大小',
           expColPacked: '压缩后',
           expColRatio: '压缩比',
           expColCrc: '校验值',
           previewTitle: '快速预览',
-          labTitle: 'Apple Silicon M2 Pro 压缩性能实验室',
+          labTitle: 'Apple Silicon 实时压缩性能实验室',
           labSub: '对比纯自研 C17 + ARM64 NEON 引擎与 macOS 系统自带 /usr/bin/gzip。',
           corpSource: '源码与文档',
           corpJson: 'JSON 日志',
           corpBinary: '二进制',
           corpRep: '高重复数据',
+          multiCore: '多核并行',
+          singleThread: '单线程',
           runBench: '运行实时压测',
           runningBench: '正在实测算法…',
           chartComp: '压缩吞吐量 (MB/s)',
@@ -1718,11 +1915,11 @@
           bColComp: '压缩速度 (MB/s)',
           bColDecomp: '解压速度 (MB/s)',
           bColSaved: '节省空间',
-          bColRatio: '压缩率 (输出 / 原始)',
+          bColRatio: '压缩率',
           benchNote: '由 OripackBench (Release) 在 Apple Silicon M2 Pro（arm64，12 核 / 8 性能核线程，每组语料 8 MiB）上直接实测，并完成 100% 往返字节校验。'
         },
         en: {
-          pageTitle: 'Oripack (折匣) Archive Workbench',
+          pageTitle: 'Oripack Archive Workbench',
           navFold: 'Fold & unfold',
           navExplorer: 'Archive explorer',
           navLab: 'Performance lab',
@@ -1731,61 +1928,84 @@
           telCompLabel: 'Compression speed',
           telDecompLabel: 'Decompression speed',
           telRatioLabel: 'Estimated output',
-          telIntegrityLabel: 'Integrity & hygiene',
+          telIntegrityLabel: 'Integrity & security',
           opFold: 'Fold (compress)',
           opUnfold: 'Unfold (extract)',
+          presetLabel: 'Quick preset',
+          preFastOri: 'Fast .ori',
+          preMaxOri: 'Max .ori',
+          preZip: 'Cross-platform .zip',
+          preSource: 'Clean source',
+          preVault: 'Private .oriv',
           dropTitle: 'Drop folders, files, or archives anywhere here',
-          dropDesc: 'Supports ZIP, TAR, GZIP, LZ4, OriZ, OriBWT, and random-access ORI containers. Click to add local files.',
+          dropDesc: 'Supports .ori, encrypted .oriv vaults, .zip, .tar.*, and .001 split volumes. Click to add local files.',
           queuedItems: 'Queued items',
           loadSample: 'Load sample project',
           colName: 'Name',
           colKind: 'Kind',
           colOriginal: 'Original',
           colOutput: 'Output',
-          colSaved: 'Saved',
-          codecEngine: 'Codec engine',
-          speedRatioLevel: 'Speed vs. ratio level',
-          scaleFast: 'Fastest (1)',
-          scaleBal: 'Balanced (5)',
-          scaleMax: 'Maximum (9)',
-          parallelThreads: 'Parallel threads',
-          parallelHint: 'Chunked work across Apple Silicon cores',
-          multiCore: 'Multi-core',
-          singleThread: '1 thread',
-          cleanMac: 'Clean Mac metadata',
-          cleanMacHint: 'Strip .DS_Store, __MACOSX, and AppleDouble files',
+          colSaved: 'Status / saved',
+          codecEngine: 'Codec & container',
+          lvlFast: 'Fast',
+          lvlBal: 'Balanced',
+          lvlMax: 'Max',
+          securitySplit: 'Encryption & splitting',
+          aesPassword: 'AES-256 password',
+          vaultOff: 'Unencrypted',
+          vaultOn: 'AES-256-GCM (.oriv)',
+          vaultPh: 'Optional password to seal as .oriv vault',
+          showPwd: 'Show',
+          hidePwd: 'Hide',
+          splitSize: 'Split volume size',
+          splitHint: 'Split into .001, .002 multi-volume parts',
+          splitNone: 'Single file',
+          smartFilterTitle: 'Smart exclusion filters',
+          cleanMac: 'Mac hidden metadata',
+          cleanVcs: 'VCS directories',
+          cleanBuild: 'Build & package outputs',
+          execPostTitle: 'Execution & post-action',
+          parallelThreads: 'Parallel multi-core',
+          postAction: 'After completion',
+          postReveal: 'Reveal in Finder',
+          postTrash: 'Move source to Trash',
+          postNotify: 'Notify only',
           filenameEnc: 'Filename encoding',
-          filenameEncHint: 'Prevent garbled Chinese and Japanese ZIP names',
           encAuto: 'Auto detect',
           outputSummary: 'Output summary',
-          sumContainerKey: 'Archive container',
-          sumChecksumKey: 'Checksum',
-          sumInteropKey: 'Interoperability',
-          sumThirdPartyKey: 'Third-party libraries',
-          sumThirdPartyVal: 'Zero (100% clean-room C17)',
+          sumExtKey: 'Target format',
+          sumChecksumKey: 'Integrity & cipher',
+          sumSplitKey: 'Volume layout',
+          sumThirdPartyKey: 'Third-party libs',
+          sumThirdPartyVal: 'Zero (clean-room C17)',
           expArchive: 'Archive',
           optFinance: 'Release_2026_Finance.zip (Legacy Windows CJK)',
-          optSource: 'OripackCore_v1.ori (Random-access parallel)',
-          optAssets: 'Design_System.tar.oriz (Clean macOS bundle)',
+          optVault: 'Board_Secrets_2026.oriv (AES-256-GCM encrypted vault)',
+          optBomb: 'Untrusted_Payload.zip (Archive bomb warning sample)',
+          optSource: 'OripackCore_v2.ori (Random-access parallel)',
           expEncoding: 'Encoding',
           expEncAuto: 'Auto (repaired CJK)',
-          expEncUtf8: 'Raw UTF-8 (unrepaired)',
-          expEncGbk: 'GBK (Simplified Chinese)',
-          expEncSjis: 'Shift-JIS (Japanese)',
+          expEncUtf8: 'Raw UTF-8',
           expSearchPh: 'Filter entries by name',
-          expTitle: 'Browse and extract without unpacking the archive',
+          verifyBtn: 'Verify integrity',
+          expTitle: 'Browse and extract without unpacking',
+          vaultPromptText: 'AES-256-GCM encrypted vault (sample password: oripack)',
+          vaultUnlockPh: 'Enter vault password',
+          unlockBtn: 'Unlock',
           expColPath: 'Entry path',
           expColOrig: 'Original',
           expColPacked: 'Packed',
           expColRatio: 'Ratio',
           expColCrc: 'Checksum',
           previewTitle: 'Quick Look preview',
-          labTitle: 'Apple Silicon M2 Pro codec benchmark studio',
+          labTitle: 'Apple Silicon codec benchmark studio',
           labSub: 'Comparing clean-room C17 + ARM64 NEON codecs against macOS /usr/bin/gzip.',
           corpSource: 'Source & docs',
           corpJson: 'JSON logs',
           corpBinary: 'Binary',
           corpRep: 'Repetitive',
+          multiCore: 'Multi-core',
+          singleThread: '1 thread',
           runBench: 'Run benchmark pass',
           runningBench: 'Measuring codecs...',
           chartComp: 'Compression throughput (MB/s)',
@@ -1796,63 +2016,23 @@
           bColComp: 'Compress (MB/s)',
           bColDecomp: 'Decompress (MB/s)',
           bColSaved: 'Space saved',
-          bColRatio: 'Ratio (packed / raw)',
+          bColRatio: 'Ratio',
           benchNote: 'Measured directly by OripackBench (release) on Apple Silicon M2 Pro (arm64, 12 CPUs, 8 P-core threads, 8 MiB per corpus) with 100% round-trip byte verification.'
         }
       };
 
       const CODEC_TEXT = {
         zh: {
-          lz4: {
-            container: '.lz4 (Frame 0x184D2204)',
-            checksum: 'XXH32 帧与分块校验',
-            interop: '完全兼容标准 LZ4 Frame 规范',
-            summary: '纯自研极速 LZ77 块/帧引擎，搭配 ARM64 NEON 16 字节匹配扫描与狂野拷贝解码。'
-          },
-          deflate: {
-            container: '.zip (PKWARE + ZIP64)',
-            checksum: 'ARMv8 硬件 CRC32 (16 GB/s)',
-            interop: '100% 兼容 macOS unzip 与 gzip',
-            summary: 'RFC 1951 DEFLATE，内置 Package-Merge 限长规范 Huffman、哈希链懒惰匹配与 64 位两级查表解码。'
-          },
-          oriz: {
-            container: '.ori (并行随机索引容器)',
-            checksum: 'XXH64 + ARMv8 硬件 CRC32',
-            interop: 'Oripack 原生并行容器',
-            summary: '自研 LZ77 + 3 槽重复偏移缓存 + 4 路交错 tANS 熵编码与并行分块，兼具高压缩率与数 GB/s 解压。'
-          },
-          oribwt: {
-            container: '.ori (SA-IS BWT + MTF + Huffman)',
-            checksum: 'XXH64 分块校验',
-            interop: 'Oripack 极限文本归档容器',
-            summary: '并行分块线性时间 SA-IS Burrows-Wheeler 变换 + MTF + 聚类规范 Huffman，文本与源码密度最高。'
-          }
+          lz4: '纯自研极速 LZ77 块/帧引擎，搭配 ARM64 NEON 16 字节匹配扫描与狂野拷贝解码。',
+          deflate: 'RFC 1951 DEFLATE，内置 Package-Merge 限长规范 Huffman 与 64 位两级查表解码，100% 互通 macOS unzip。',
+          oriz: '自研 LZ77 + 3 槽重复偏移缓存 + 4 路交错 tANS 熵编码与并行分块，兼具高压缩率与数 GB/s 解压。',
+          oribwt: '并行分块线性时间 SA-IS Burrows-Wheeler 变换 + MTF + 规范 Huffman，文本与源码压缩密度最高。'
         },
         en: {
-          lz4: {
-            container: '.lz4 (Frame 0x184D2204)',
-            checksum: 'XXH32 frame + block checksum',
-            interop: 'Spec-exact LZ4 Frame compatible',
-            summary: 'Ultra-fast LZ77 block and frame engine with NEON 16-byte match scanning and wild-copy decode.'
-          },
-          deflate: {
-            container: '.zip (PKWARE + ZIP64)',
-            checksum: 'ARMv8 hardware CRC32 (16 GB/s)',
-            interop: '100% macOS unzip and gzip compatible',
-            summary: 'RFC 1951 DEFLATE with package-merge canonical Huffman, hash-chain lazy matching, and 2-level 64-bit lookup decode.'
-          },
-          oriz: {
-            container: '.ori (parallel random-access TOC)',
-            checksum: 'XXH64 + ARMv8 CRC32',
-            interop: 'Oripack native parallel container',
-            summary: 'Clean-room LZ77 with 3-entry repeat-offset cache and 4-way interleaved tANS entropy coding for high ratio and multi-GB/s decode.'
-          },
-          oribwt: {
-            container: '.ori (SA-IS BWT + MTF + Huffman)',
-            checksum: 'XXH64 verified blocks',
-            interop: 'Oripack archival text container',
-            summary: 'Parallel block linear-time SA-IS Burrows-Wheeler Transform with Move-To-Front and clustered canonical Huffman for maximum text density.'
-          }
+          lz4: 'Ultra-fast LZ77 block and frame engine with NEON 16-byte match scanning and wild-copy decode.',
+          deflate: 'RFC 1951 DEFLATE with package-merge canonical Huffman and 2-level 64-bit lookup decode, 100% unzip compatible.',
+          oriz: 'Clean-room LZ77 with 3-entry repeat-offset cache and 4-way interleaved tANS entropy coding for high ratio and multi-GB/s decode.',
+          oribwt: 'Parallel block linear-time SA-IS Burrows-Wheeler Transform with Move-To-Front and canonical Huffman for maximum text density.'
         }
       };
 
@@ -1864,6 +2044,8 @@
         'Structured binary': '结构化二进制',
         'Mac metadata': 'Mac 隐藏元数据',
         'AppleDouble': 'AppleDouble 侧车',
+        'VCS metadata': '版本控制目录',
+        'Build artifact': '依赖与构建产物',
         'Local file': '本地文件'
       };
 
@@ -1875,42 +2057,26 @@
         'macOS system baseline (1T)': 'macOS 系统自带基准 (单核)'
       };
 
-      function tr(key) {
-        return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
-      }
-
-      function applyLanguage() {
-        document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
-        document.documentElement.setAttribute('data-lang', state.lang);
-        document.title = tr('pageTitle');
-        const wm = document.getElementById('brand-wordmark');
-        if (wm) {
-          wm.innerHTML = state.lang === 'zh'
-            ? '折匣 <span class="brand-zh">Oripack</span>'
-            : 'Oripack <span class="brand-zh">折匣</span>';
-        }
-        document.querySelectorAll('[data-i18n]').forEach(el => {
-          const key = el.getAttribute('data-i18n');
-          if (key) el.textContent = tr(key);
-        });
-        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
-          const key = el.getAttribute('data-i18n-placeholder');
-          if (key) el.setAttribute('placeholder', tr(key));
-        });
-      }
-
       const state = {
         lang: 'zh',
         view: 'fold',
         theme: 'light',
         op: 'fold',
+        preset: 'devSourceClean',
         codec: 'oriz',
-        level: 5,
-        threads: 'multi',
+        format: 'ori',
+        level: 'balanced',
+        multiCore: true,
+        password: '',
+        showPwd: false,
+        splitMB: 'none',
         cleanMac: true,
+        cleanVcs: true,
+        cleanBuild: true,
+        postAction: 'reveal',
         encoding: 'auto',
         queue: SAMPLE_QUEUE.slice(),
-        waveform: [0.32, 0.45, 0.62, 0.78, 0.85, 0.82, 0.91, 0.88, 0.94, 0.92, 0.89, 0.93, 0.95, 0.91, 0.87, 0.92, 0.96, 0.93, 0.90, 0.94],
+        waveform: [0.35, 0.48, 0.64, 0.78, 0.85, 0.82, 0.90, 0.87, 0.93, 0.91, 0.89, 0.93, 0.95, 0.91, 0.88, 0.92, 0.95, 0.93, 0.91, 0.94],
         running: false,
         archiveKey: 'finance',
         explorerEncoding: 'auto',
@@ -1919,6 +2085,18 @@
         labCorpus: 'mixed',
         labThreads: 'multi'
       };
+
+      function tr(key) {
+        return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
 
       function fmtBytes(bytes) {
         if (bytes === 0) return '0 B';
@@ -1932,26 +2110,72 @@
         return Math.round(mbps).toLocaleString('en-US') + ' MB/s';
       }
 
+      function isItemStripped(item) {
+        if (item.tag === 'mac' && state.cleanMac) return true;
+        if (item.tag === 'vcs' && state.cleanVcs) return true;
+        if (item.tag === 'build' && state.cleanBuild) return true;
+        return false;
+      }
+
+      function effectiveExtension() {
+        const encrypted = state.password.trim().length > 0;
+        let base = '.ori';
+        if (state.format === 'zip') base = '.zip';
+        else if (state.format === 'tar') {
+          base = state.codec === 'lz4' ? '.tar.lz4' : (state.codec === 'deflate' ? '.tar.gz' : '.tar.' + state.codec);
+        }
+        return encrypted ? base + '.oriv' : base;
+      }
+
+      function applyLanguage() {
+        document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+        document.documentElement.setAttribute('data-lang', state.lang);
+        document.title = tr('pageTitle');
+        const wm = document.getElementById('brand-wordmark');
+        if (wm) {
+          wm.innerHTML = state.lang === 'zh'
+            ? '折匣 <span class="brand-sub">Oripack</span>'
+            : 'Oripack <span class="brand-sub">折匣</span>';
+        }
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const key = el.getAttribute('data-i18n');
+          if (key) el.textContent = tr(key);
+        });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+          const key = el.getAttribute('data-i18n-placeholder');
+          if (key) el.setAttribute('placeholder', tr(key));
+        });
+      }
+
+      function syncSegmented(attr, value) {
+        document.querySelectorAll('[' + attr + ']').forEach(b => {
+          const active = b.getAttribute(attr) === value;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+      }
+
       function computeEffectiveMetrics() {
         const c = CODECS[state.codec];
-        const base = state.threads === 'multi' ? c.multi : c.single;
-        const delta = state.level - 5;
-        const speedFactor = Math.max(0.45, 1 - delta * 0.11);
-        const ratioFactor = Math.max(0.84, Math.min(1.18, 1 - delta * 0.032));
-        const comp = base.comp * speedFactor;
-        const decomp = base.decomp * (1 + Math.max(0, delta) * 0.01);
-        const ratio = Math.max(0.08, Math.min(0.95, base.ratio * ratioFactor));
-        return { comp, decomp, ratio, codec: c };
+        const base = state.multiCore ? c.multi : c.single;
+        const speedMult = state.level === 'fast' ? 1.32 : (state.level === 'max' ? 0.62 : 1.0);
+        const ratioMult = state.level === 'fast' ? 1.12 : (state.level === 'max' ? 0.88 : 1.0);
+        return {
+          comp: base.comp * speedMult,
+          decomp: base.decomp,
+          ratio: Math.max(0.08, Math.min(0.95, base.ratio * ratioMult)),
+          codec: c
+        };
       }
 
       function itemRatio(item, baseRatio) {
-        const bias = item.ratioBias || 1.0;
-        return Math.max(0.06, Math.min(0.96, baseRatio * bias));
+        return Math.max(0.06, Math.min(0.96, baseRatio * (item.ratioBias || 1.0)));
       }
 
       function renderTelemetryAndQueue() {
+        const isZh = state.lang === 'zh';
         const m = computeEffectiveMetrics();
-        const activeItems = state.queue.filter(item => !(state.cleanMac && item.meta));
+        const activeItems = state.queue.filter(item => !isItemStripped(item));
         const strippedCount = state.queue.length - activeItems.length;
         const totalIn = activeItems.reduce((acc, item) => acc + item.size, 0);
         const totalOut = activeItems.reduce((acc, item) => {
@@ -1960,20 +2184,17 @@
         }, 0);
         const effectiveRatio = totalIn > 0 ? (state.op === 'fold' ? totalOut / totalIn : m.ratio) : m.ratio;
         const savedPct = Math.max(0, (1 - effectiveRatio) * 100);
-
-        const isZh = state.lang === 'zh';
-        const cText = CODEC_TEXT[state.lang][state.codec];
+        const encrypted = state.password.trim().length > 0;
+        const ext = effectiveExtension();
 
         document.getElementById('tel-comp-speed').textContent = fmtSpeed(m.comp);
         document.getElementById('tel-comp-sub').textContent =
           m.codec.name + (isZh ? '，' : ', ') +
-          (state.threads === 'multi'
-            ? (isZh ? 'M2 Pro 多核并行' : 'multi-core M2 Pro')
-            : (isZh ? '单线程' : 'single-thread'));
+          (state.multiCore ? (isZh ? '多核并行' : 'multi-core') : (isZh ? '单线程' : '1 thread'));
 
         document.getElementById('tel-decomp-speed').textContent = fmtSpeed(m.decomp);
         document.getElementById('tel-decomp-sub').textContent =
-          state.threads === 'multi'
+          state.multiCore
             ? (isZh ? 'ARM64 NEON 并行分块解码' : 'Parallel chunked NEON decode')
             : (isZh ? '单线程 NEON 狂野拷贝解码' : 'Single-thread NEON wild-copy');
 
@@ -1981,36 +2202,39 @@
           fmtBytes(totalOut) + (isZh ? '（节省 ' + savedPct.toFixed(1) + '%）' : ' (' + savedPct.toFixed(1) + '% saved)');
         document.getElementById('tel-input-sub').textContent =
           isZh
-            ? ('原始 ' + fmtBytes(totalIn) + ' · 共 ' + activeItems.length + ' 个有效文件')
-            : ('From ' + fmtBytes(totalIn) + ' across ' + activeItems.length + ' active files');
+            ? ('原始 ' + fmtBytes(totalIn) + ' · 共 ' + activeItems.length + ' 个有效项')
+            : ('From ' + fmtBytes(totalIn) + ' across ' + activeItems.length + ' active items');
 
-        document.getElementById('tel-integrity').textContent =
-          state.codec === 'deflate'
-            ? (isZh ? 'CRC32 校验通过' : 'CRC32 verified')
-            : (isZh ? 'XXH64 校验通过' : 'XXH64 verified');
-        document.getElementById('tel-hygiene-sub').textContent = state.cleanMac
-          ? (isZh
-              ? ('已过滤 ' + strippedCount + ' 个 Mac 隐藏文件')
-              : (strippedCount + ' Mac metadata ' + (strippedCount === 1 ? 'file' : 'files') + ' stripped'))
-          : (isZh ? '保留 Mac 隐藏文件' : 'Mac metadata kept as-is');
+        document.getElementById('tel-integrity').textContent = encrypted
+          ? 'AES-256-GCM + XXH64'
+          : (state.format === 'zip' ? (isZh ? 'CRC32 校验就绪' : 'CRC32 ready') : (isZh ? 'XXH64 校验就绪' : 'XXH64 ready'));
+        document.getElementById('tel-hygiene-sub').textContent = strippedCount > 0
+          ? (isZh ? ('已过滤 ' + strippedCount + ' 个隐藏与冗余项') : (strippedCount + ' hidden or build items excluded'))
+          : (isZh ? '未触发过滤排除项' : 'No items excluded');
 
-        /* Inspector labels */
-        const levelText = state.level <= 3
-          ? (isZh ? '极速' : 'Fast')
-          : state.level <= 6
-            ? (isZh ? '均衡' : 'Balanced')
-            : (isZh ? '极限' : 'Maximum');
-        document.getElementById('level-label').textContent = levelText + ' (' + state.level + ')';
-        document.getElementById('codec-summary').textContent = cText.summary;
-        document.getElementById('sum-container').textContent = cText.container;
-        document.getElementById('sum-checksum').textContent = cText.checksum;
-        document.getElementById('sum-interop').textContent = cText.interop;
+        document.getElementById('codec-summary').textContent = CODEC_TEXT[state.lang][state.codec];
+        document.getElementById('vault-status-hint').textContent = encrypted ? tr('vaultOn') : tr('vaultOff');
+        document.getElementById('toggle-pwd-btn').textContent = state.showPwd ? tr('hidePwd') : tr('showPwd');
 
-        /* Stage copy */
+        document.getElementById('sum-ext').textContent = ext;
+        document.getElementById('sum-checksum').textContent = encrypted
+          ? 'AES-256-GCM + SHA256'
+          : (state.format === 'zip' ? 'ARMv8 CRC32' : 'XXH64 + CRC32');
+
+        if (state.splitMB === 'none') {
+          document.getElementById('sum-split').textContent = isZh ? '单文件归档' : 'Single archive';
+        } else {
+          const volBytes = Number(state.splitMB) * 1024 * 1024;
+          const parts = Math.max(1, Math.ceil(totalOut / volBytes));
+          document.getElementById('sum-split').textContent = isZh
+            ? (state.splitMB + ' MB 分卷（约 ' + parts + ' 卷）')
+            : (state.splitMB + ' MB volumes (~' + parts + ' parts)');
+        }
+
         document.getElementById('workbench-heading').textContent =
           state.op === 'fold'
             ? (isZh ? '以 Apple Silicon 原生速度优雅折匣' : 'Fold files at native Apple Silicon speed')
-            : (isZh ? '极速拆匣，自动修复中日文文件名乱码' : 'Unfold archives with automatic CJK repair');
+            : (isZh ? '极速拆匣，自动支持分卷与加密私密包' : 'Unfold archives, split volumes, and .oriv vaults');
         document.getElementById('run-action-btn').textContent = isZh
           ? ((state.op === 'fold' ? '折匣打包 (' : '拆匣解压 (') + activeItems.length + ' 项)')
           : ((state.op === 'fold' ? 'Fold ' : 'Unfold ') + activeItems.length + ' ' + (activeItems.length === 1 ? 'item' : 'items'));
@@ -2020,33 +2244,32 @@
         if (!state.running) {
           document.getElementById('progress-status').textContent = isZh
             ? (state.op === 'fold'
-                ? '准备将 ' + fmtBytes(totalIn) + ' 折叠为 Workspace_Build' + m.codec.ext
+                ? '准备将 ' + fmtBytes(totalIn) + ' 折叠为 Workspace_Build' + ext
                 : '准备将 ' + fmtBytes(totalIn) + ' 拆解至 Extracted_Workspace/')
             : (state.op === 'fold'
-                ? 'Ready to fold ' + fmtBytes(totalIn) + ' into Workspace_Build' + m.codec.ext
+                ? 'Ready to fold ' + fmtBytes(totalIn) + ' into Workspace_Build' + ext
                 : 'Ready to unfold ' + fmtBytes(totalIn) + ' into Extracted_Workspace/');
           document.getElementById('progress-metrics').textContent = isZh
-            ? ('预计耗时: ' + estMs + ' ms (' + fmtSpeed(activeSpeed) + ')')
-            : ('Projected time: ' + estMs + ' ms at ' + fmtSpeed(activeSpeed));
+            ? ('预计耗时 ' + estMs + ' ms · ' + fmtSpeed(activeSpeed))
+            : ('Projected ' + estMs + ' ms at ' + fmtSpeed(activeSpeed));
         }
 
-        /* Queue Table */
         const tbody = document.getElementById('queue-tbody');
         tbody.innerHTML = '';
         state.queue.forEach(item => {
-          const stripped = state.cleanMac && item.meta;
+          const stripped = isItemStripped(item);
           const trEl = document.createElement('tr');
           if (stripped) trEl.className = 'is-stripped';
           const r = itemRatio(item, m.ratio);
           const outSize = stripped ? 0 : item.size * r;
-          const saveLabel = stripped ? (isZh ? '已过滤' : 'Stripped') : (100 - r * 100).toFixed(1) + '%';
+          const saveLabel = stripped ? (isZh ? '已过滤' : 'Excluded') : (100 - r * 100).toFixed(1) + '%';
           const kindLabel = isZh ? (KIND_ZH[item.kind] || item.kind) : item.kind;
           trEl.innerHTML =
             '<td>' + escapeHtml(item.name) + '</td>' +
             '<td class="body-muted">' + escapeHtml(kindLabel) + '</td>' +
-            '<td class="mono num">' + fmtBytes(item.size) + '</td>' +
-            '<td class="mono num">' + (stripped ? '0 B' : fmtBytes(outSize)) + '</td>' +
-            '<td class="mono num ' + (stripped ? '' : 'text-positive') + '">' + saveLabel + '</td>';
+            '<td class="num">' + fmtBytes(item.size) + '</td>' +
+            '<td class="num">' + (stripped ? '0 B' : fmtBytes(outSize)) + '</td>' +
+            '<td class="num ' + (stripped ? '' : 'text-positive') + '">' + saveLabel + '</td>';
           tbody.appendChild(trEl);
         });
 
@@ -2059,7 +2282,7 @@
         const dpr = window.devicePixelRatio || 1;
         const rect = canvas.getBoundingClientRect();
         const width = Math.max(240, rect.width || 600);
-        const height = 68;
+        const height = 58;
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
         const ctx = canvas.getContext('2d');
@@ -2067,40 +2290,34 @@
         ctx.clearRect(0, 0, width, height);
 
         const styles = getComputedStyle(document.documentElement);
-        const sapphire = styles.getPropertyValue('--oripack-sapphire').trim();
-        const cyan = styles.getPropertyValue('--oripack-cyan').trim();
+        const accent = styles.getPropertyValue('--accent').trim();
         const seam = styles.getPropertyValue('--border-subtle').trim();
         const muted = styles.getPropertyValue('--text-muted').trim();
 
-        /* Horizontal reference guide */
         ctx.strokeStyle = seam;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(0, 14);
         ctx.lineTo(width, 14);
-        ctx.moveTo(0, height - 14);
-        ctx.lineTo(width, height - 14);
+        ctx.moveTo(0, height - 12);
+        ctx.lineTo(width, height - 12);
         ctx.stroke();
 
         const pts = state.waveform;
         const step = width / (pts.length - 1);
-        const grad = ctx.createLinearGradient(0, 0, width, 0);
-        grad.addColorStop(0, sapphire);
-        grad.addColorStop(1, cyan);
-
-        const fillGrad = ctx.createLinearGradient(0, 8, 0, height);
-        fillGrad.addColorStop(0, state.theme === 'dark' ? 'rgba(34, 211, 238, 0.24)' : 'rgba(37, 99, 235, 0.16)');
-        fillGrad.addColorStop(1, 'rgba(37, 99, 235, 0)');
+        const fillGrad = ctx.createLinearGradient(0, 6, 0, height);
+        fillGrad.addColorStop(0, state.theme === 'dark' ? 'rgba(82, 123, 255, 0.24)' : 'rgba(43, 89, 255, 0.14)');
+        fillGrad.addColorStop(1, 'rgba(43, 89, 255, 0)');
 
         ctx.beginPath();
         pts.forEach((v, idx) => {
           const x = idx * step;
-          const y = height - 10 - v * (height - 22);
+          const y = height - 10 - v * (height - 20);
           if (idx === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         });
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2;
         ctx.stroke();
 
         ctx.lineTo(width, height);
@@ -2110,7 +2327,7 @@
         ctx.fill();
 
         ctx.fillStyle = muted;
-        ctx.font = '13px "SF Mono", ui-monospace, Menlo, monospace';
+        ctx.font = '13px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif';
         ctx.fillText('Peak ' + fmtSpeed(peakSpeed), 4, 13);
       }
 
@@ -2122,10 +2339,11 @@
         const status = document.getElementById('progress-status');
         const metrics = document.getElementById('progress-metrics');
         const m = computeEffectiveMetrics();
-        const activeItems = state.queue.filter(i => !(state.cleanMac && i.meta));
+        const activeItems = state.queue.filter(i => !isItemStripped(i));
         const totalIn = activeItems.reduce((a, b) => a + b.size, 0);
         const isZh = state.lang === 'zh';
         const speed = state.op === 'fold' ? m.comp : m.decomp;
+        const ext = effectiveExtension();
         const verb = isZh
           ? (state.op === 'fold' ? '正在使用 ' + m.codec.name + ' 折匣… ' : '正在使用 ' + m.codec.name + ' 拆匣… ')
           : ((state.op === 'fold' ? 'Folding with ' : 'Unfolding with ') + m.codec.name + '... ');
@@ -2136,40 +2354,74 @@
         const timer = setInterval(() => {
           pct = Math.min(100, pct + 10);
           fill.style.width = pct + '%';
-          const jitter = 0.92 + Math.random() * 0.14;
-          const liveSpeed = speed * jitter;
+          const liveSpeed = speed * (0.93 + Math.random() * 0.13);
           state.waveform.shift();
           state.waveform.push(Math.min(0.98, 0.72 + Math.random() * 0.24));
           drawWaveform(liveSpeed);
           status.textContent = verb + pct + '%';
-          metrics.textContent = fmtSpeed(liveSpeed) + ' | ' + fmtBytes(totalIn * pct / 100);
+          metrics.textContent = fmtSpeed(liveSpeed) + ' · ' + fmtBytes(totalIn * pct / 100);
           if (pct >= 100) {
             clearInterval(timer);
             const elapsed = Math.max(12, Math.round(performance.now() - started));
             state.running = false;
             btn.disabled = false;
+            const splitNote = state.splitMB === 'none' ? '' : (isZh ? '（已切分分卷）' : ' (split volumes)');
             status.textContent = isZh
-              ? ((state.op === 'fold' ? '已完成折匣 ' : '已完成拆匣 ') + activeItems.length + ' 项 → Workspace_Build' + m.codec.ext)
-              : ((state.op === 'fold' ? 'Folded ' : 'Unfolded ') + activeItems.length + ' items into Workspace_Build' + m.codec.ext);
+              ? ((state.op === 'fold' ? '已完成折匣 ' : '已完成拆匣 ') + activeItems.length + ' 项 → Workspace_Build' + ext + splitNote)
+              : ((state.op === 'fold' ? 'Folded ' : 'Unfolded ') + activeItems.length + ' items into Workspace_Build' + ext + splitNote);
             metrics.textContent = isZh
-              ? ('耗时 ' + elapsed + ' ms（' + fmtSpeed(speed) + '，校验通过）')
-              : ('Completed in ' + elapsed + ' ms (' + fmtSpeed(speed) + ', verified)');
+              ? ('耗时 ' + elapsed + ' ms · ' + fmtSpeed(speed) + ' · 校验通过')
+              : ('Completed in ' + elapsed + ' ms · ' + fmtSpeed(speed) + ' · verified');
           }
-        }, 70);
+        }, 65);
       }
 
-      /* View 2: Archive Explorer */
+      /* View 2: Zero-Extract Archive Explorer */
       function renderExplorer() {
         const isZh = state.lang === 'zh';
         const archive = ARCHIVES[state.archiveKey];
         const enc = state.explorerEncoding;
         const query = state.explorerSearch.trim().toLowerCase();
+
         document.getElementById('explorer-toc-meta').textContent = isZh
           ? ('中央目录读取耗时 ' + archive.tocTime + '（零解压）')
           : ('Central TOC read in ' + archive.tocTime + ' (zero extraction)');
 
+        /* Bomb Warning Banner */
+        const bombBanner = document.getElementById('bomb-banner');
+        const bombText = document.getElementById('bomb-banner-text');
+        if (archive.bombRisk) {
+          bombBanner.classList.add('is-visible');
+          bombText.textContent = isZh
+            ? ('炸包风险提示：压缩包体积仅 ' + archive.bombPacked + '，但解压后高达 ' + archive.bombUncompressed + '（膨胀比 ' + archive.bombRatio + 'x）。请确认来源可信后再提取。')
+            : ('Archive bomb warning: ' + archive.bombPacked + ' archive expands to ' + archive.bombUncompressed + ' (' + archive.bombRatio + 'x ratio). Verify source before extracting.');
+        } else {
+          bombBanner.classList.remove('is-visible');
+        }
+
+        /* Vault Unlock Banner */
+        const vaultBanner = document.getElementById('vault-unlock-banner');
+        const isLocked = archive.encrypted && !archive.unlocked;
+        vaultBanner.classList.toggle('is-visible', isLocked);
+
         const tbody = document.getElementById('explorer-tbody');
         tbody.innerHTML = '';
+
+        if (isLocked) {
+          const trEl = document.createElement('tr');
+          trEl.innerHTML = '<td colspan="5" class="body-muted">' +
+            (isZh ? '加密私密包已锁定。请在上方输入密码（示例密码：oripack）解锁内部目录。' : 'Encrypted vault is locked. Enter password above (sample: oripack) to inspect entries.') +
+            '</td>';
+          tbody.appendChild(trEl);
+          document.getElementById('extract-selected-btn').disabled = true;
+          document.getElementById('preview-filename').textContent = isZh ? '加密私密包已锁定' : 'Encrypted vault locked';
+          document.getElementById('preview-meta').textContent = 'AES-256-GCM';
+          document.getElementById('preview-surface').innerHTML = '<pre class="preview-code">' +
+            (isZh ? '使用 Apple CryptoKit AES-256-GCM 认证加密保护。\n解锁后支持免解压预览与单文件选择性提取。' : 'Protected with Apple CryptoKit AES-256-GCM.\nUnlock to inspect and selectively extract entries.') +
+            '</pre>';
+          document.getElementById('preview-details').innerHTML = '';
+          return;
+        }
 
         const visible = archive.entries.filter(entry => {
           const displayName = entry.names[enc] || entry.names.auto;
@@ -2192,9 +2444,9 @@
               '<input class="tree-check" type="checkbox" data-entry-check="' + entry.id + '"' + (entry.checked ? ' checked' : '') + ' aria-label="Select ' + escapeHtml(displayName) + '">' +
               '<span>' + escapeHtml(displayName) + '</span>' +
             '</div></td>' +
-            '<td class="mono num">' + (entry.folder ? '0 B' : fmtBytes(entry.orig)) + '</td>' +
-            '<td class="mono num">' + (entry.folder ? '0 B' : fmtBytes(entry.packed)) + '</td>' +
-            '<td class="mono num">' + ratioStr + '</td>' +
+            '<td class="num">' + (entry.folder ? '0 B' : fmtBytes(entry.orig)) + '</td>' +
+            '<td class="num">' + (entry.folder ? '0 B' : fmtBytes(entry.packed)) + '</td>' +
+            '<td class="num">' + ratioStr + '</td>' +
             '<td class="mono num">' + escapeHtml(crcLabel) + '</td>';
 
           trEl.addEventListener('click', (ev) => {
@@ -2251,9 +2503,9 @@
         const details = document.getElementById('preview-details');
         const saved = entry.orig > 0 ? ((1 - entry.packed / entry.orig) * 100).toFixed(1) + '%' : '0%';
         details.innerHTML =
-          '<div class="kv-row"><span class="kv-key">' + (isZh ? '当前编码' : 'Encoding applied') + '</span><span class="kv-val">' + escapeHtml(enc.toUpperCase()) + '</span></div>' +
+          '<div class="kv-row"><span class="kv-key">' + (isZh ? '当前编码' : 'Encoding') + '</span><span class="kv-val">' + escapeHtml(enc.toUpperCase()) + '</span></div>' +
           '<div class="kv-row"><span class="kv-key">' + (isZh ? '压缩后体积' : 'Compressed payload') + '</span><span class="kv-val">' + fmtBytes(entry.packed) + (isZh ? '（节省 ' + saved + '）' : ' (' + saved + ' saved)') + '</span></div>' +
-          '<div class="kv-row"><span class="kv-key">' + (isZh ? '完整性校验' : 'Integrity') + '</span><span class="kv-val">' + escapeHtml(entry.crc) + '</span></div>';
+          '<div class="kv-row"><span class="kv-key">' + (isZh ? '完整性校验' : 'Integrity') + '</span><span class="kv-val mono">' + escapeHtml(entry.crc) + '</span></div>';
       }
 
       /* View 3: Performance Lab */
@@ -2306,20 +2558,12 @@
           trEl.innerHTML =
             '<td><strong>' + escapeHtml(r.name) + '</strong></td>' +
             '<td class="body-muted">' + escapeHtml(implLabel) + '</td>' +
-            '<td class="mono num">' + fmtSpeed(r.comp) + '</td>' +
-            '<td class="mono num">' + fmtSpeed(r.decomp) + '</td>' +
-            '<td class="mono num text-positive">' + saved + '</td>' +
-            '<td class="mono num">' + (r.ratio * 100).toFixed(1) + '%</td>';
+            '<td class="num">' + fmtSpeed(r.comp) + '</td>' +
+            '<td class="num">' + fmtSpeed(r.decomp) + '</td>' +
+            '<td class="num text-positive">' + saved + '</td>' +
+            '<td class="num">' + (r.ratio * 100).toFixed(1) + '%</td>';
           tbody.appendChild(trEl);
         });
-      }
-
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
       }
 
       /* Bind Events */
@@ -2344,11 +2588,7 @@
       document.querySelectorAll('[data-lang-pick]').forEach(btn => {
         btn.addEventListener('click', () => {
           state.lang = btn.getAttribute('data-lang-pick');
-          document.querySelectorAll('[data-lang-pick]').forEach(b => {
-            const active = b.getAttribute('data-lang-pick') === state.lang;
-            b.classList.toggle('is-active', active);
-            b.setAttribute('aria-pressed', String(active));
-          });
+          syncSegmented('data-lang-pick', state.lang);
           applyLanguage();
           renderTelemetryAndQueue();
           renderExplorer();
@@ -2360,11 +2600,7 @@
         btn.addEventListener('click', () => {
           state.theme = btn.getAttribute('data-theme-pick');
           document.documentElement.setAttribute('data-theme', state.theme);
-          document.querySelectorAll('[data-theme-pick]').forEach(b => {
-            const active = b.getAttribute('data-theme-pick') === state.theme;
-            b.classList.toggle('is-active', active);
-            b.setAttribute('aria-pressed', String(active));
-          });
+          syncSegmented('data-theme-pick', state.theme);
           renderTelemetryAndQueue();
         });
       });
@@ -2372,11 +2608,38 @@
       document.querySelectorAll('[data-op]').forEach(btn => {
         btn.addEventListener('click', () => {
           state.op = btn.getAttribute('data-op');
-          document.querySelectorAll('[data-op]').forEach(b => {
-            const active = b.getAttribute('data-op') === state.op;
-            b.classList.toggle('is-active', active);
-            b.setAttribute('aria-pressed', String(active));
-          });
+          syncSegmented('data-op', state.op);
+          renderTelemetryAndQueue();
+        });
+      });
+
+      document.querySelectorAll('[data-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-preset');
+          const p = PRESETS[key];
+          if (!p) return;
+          state.preset = key;
+          state.codec = p.codec;
+          state.format = p.format;
+          state.level = p.level;
+          state.cleanMac = p.cleanMac;
+          state.cleanVcs = p.cleanVcs;
+          state.cleanBuild = p.cleanBuild;
+          const pwdInput = document.getElementById('vault-password');
+          if (p.vault && !state.password) {
+            state.password = 'oripack-vault-256';
+            pwdInput.value = state.password;
+          } else if (!p.vault) {
+            state.password = '';
+            pwdInput.value = '';
+          }
+          document.getElementById('clean-mac-toggle').checked = state.cleanMac;
+          document.getElementById('clean-vcs-toggle').checked = state.cleanVcs;
+          document.getElementById('clean-build-toggle').checked = state.cleanBuild;
+          syncSegmented('data-preset', key);
+          syncSegmented('data-codec', state.codec);
+          syncSegmented('data-format', state.format);
+          syncSegmented('data-level', state.level);
           renderTelemetryAndQueue();
         });
       });
@@ -2384,35 +2647,65 @@
       document.querySelectorAll('[data-codec]').forEach(btn => {
         btn.addEventListener('click', () => {
           state.codec = btn.getAttribute('data-codec');
-          document.querySelectorAll('[data-codec]').forEach(b => {
-            const active = b.getAttribute('data-codec') === state.codec;
-            b.classList.toggle('is-active', active);
-            b.setAttribute('aria-pressed', String(active));
-          });
+          syncSegmented('data-codec', state.codec);
           renderTelemetryAndQueue();
         });
       });
 
-      document.querySelectorAll('[data-threads]').forEach(btn => {
+      document.querySelectorAll('[data-format]').forEach(btn => {
         btn.addEventListener('click', () => {
-          state.threads = btn.getAttribute('data-threads');
-          document.querySelectorAll('[data-threads]').forEach(b => {
-            const active = b.getAttribute('data-threads') === state.threads;
-            b.classList.toggle('is-active', active);
-            b.setAttribute('aria-pressed', String(active));
-          });
+          state.format = btn.getAttribute('data-format');
+          syncSegmented('data-format', state.format);
           renderTelemetryAndQueue();
         });
       });
 
-      document.getElementById('level-slider').addEventListener('input', (e) => {
-        state.level = Number(e.target.value);
+      document.querySelectorAll('[data-level]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.level = btn.getAttribute('data-level');
+          syncSegmented('data-level', state.level);
+          renderTelemetryAndQueue();
+        });
+      });
+
+      document.getElementById('vault-password').addEventListener('input', (e) => {
+        state.password = e.target.value;
+        renderTelemetryAndQueue();
+      });
+
+      document.getElementById('toggle-pwd-btn').addEventListener('click', () => {
+        state.showPwd = !state.showPwd;
+        document.getElementById('vault-password').type = state.showPwd ? 'text' : 'password';
+        renderTelemetryAndQueue();
+      });
+
+      document.getElementById('split-select').addEventListener('change', (e) => {
+        state.splitMB = e.target.value;
         renderTelemetryAndQueue();
       });
 
       document.getElementById('clean-mac-toggle').addEventListener('change', (e) => {
         state.cleanMac = e.target.checked;
         renderTelemetryAndQueue();
+      });
+
+      document.getElementById('clean-vcs-toggle').addEventListener('change', (e) => {
+        state.cleanVcs = e.target.checked;
+        renderTelemetryAndQueue();
+      });
+
+      document.getElementById('clean-build-toggle').addEventListener('change', (e) => {
+        state.cleanBuild = e.target.checked;
+        renderTelemetryAndQueue();
+      });
+
+      document.getElementById('multicore-toggle').addEventListener('change', (e) => {
+        state.multiCore = e.target.checked;
+        renderTelemetryAndQueue();
+      });
+
+      document.getElementById('post-action-select').addEventListener('change', (e) => {
+        state.postAction = e.target.value;
       });
 
       document.getElementById('cjk-encoding-select').addEventListener('change', (e) => {
@@ -2430,7 +2723,6 @@
         renderTelemetryAndQueue();
       });
 
-      /* Drag & Drop + File Picker */
       const dropStage = document.getElementById('drop-stage');
       const filePicker = document.getElementById('file-picker');
 
@@ -2439,15 +2731,13 @@
         const added = [];
         for (let i = 0; i < fileList.length; i++) {
           const f = fileList[i];
-          const isMeta = f.name === '.DS_Store' || f.name.startsWith('._') || f.name.includes('__MACOSX');
-          added.push({
-            name: f.name,
-            kind: f.type || 'Local file',
-            size: Math.max(1024, f.size),
-            meta: isMeta
-          });
+          let tag = 'normal';
+          if (f.name === '.DS_Store' || f.name.startsWith('._') || f.name.includes('__MACOSX')) tag = 'mac';
+          else if (f.name === '.git' || f.name === '.svn') tag = 'vcs';
+          else if (f.name === 'node_modules' || f.name === '.build') tag = 'build';
+          added.push({ name: f.name, kind: f.type || 'Local file', size: Math.max(1024, f.size), tag: tag });
         }
-        state.queue = added.concat(state.queue.filter(i => i.meta));
+        state.queue = added.concat(state.queue.filter(i => i.tag !== 'normal'));
         renderTelemetryAndQueue();
       }
 
@@ -2468,6 +2758,8 @@
         state.archiveKey = e.target.value;
         state.selectedEntryId = ARCHIVES[state.archiveKey].entries[0].id;
         document.getElementById('extract-feedback').textContent = '';
+        const vb = document.getElementById('verify-banner');
+        vb.className = 'status-banner';
         renderExplorer();
       });
 
@@ -2479,6 +2771,42 @@
       document.getElementById('explorer-search').addEventListener('input', (e) => {
         state.explorerSearch = e.target.value;
         renderExplorer();
+      });
+
+      document.getElementById('unlock-vault-btn').addEventListener('click', () => {
+        const isZh = state.lang === 'zh';
+        const archive = ARCHIVES[state.archiveKey];
+        const pwd = document.getElementById('explorer-vault-pwd').value;
+        const vb = document.getElementById('verify-banner');
+        const vt = document.getElementById('verify-banner-text');
+        if (pwd === archive.password) {
+          archive.unlocked = true;
+          vb.className = 'status-banner positive is-visible';
+          vt.textContent = isZh ? 'AES-256-GCM 解密成功，认证标签校验通过。' : 'AES-256-GCM unlocked. Authentication tag verified.';
+          renderExplorer();
+        } else {
+          vb.className = 'status-banner danger is-visible';
+          vt.textContent = isZh ? '密码错误或密文已被篡改（示例密码：oripack）。' : 'Incorrect password or tampered ciphertext (sample: oripack).';
+        }
+      });
+
+      document.getElementById('verify-archive-btn').addEventListener('click', () => {
+        const isZh = state.lang === 'zh';
+        const archive = ARCHIVES[state.archiveKey];
+        const vb = document.getElementById('verify-banner');
+        const vt = document.getElementById('verify-banner-text');
+        const count = archive.entries.filter(e => !e.folder).length;
+        if (archive.verifyValid) {
+          vb.className = 'status-banner positive is-visible';
+          vt.textContent = isZh
+            ? ('完整性校验通过：全部 ' + count + ' 个条目校验和一致 · 吞吐速度 ' + fmtSpeed(archive.verifyThroughput) + '（零磁盘写入）')
+            : ('Integrity verified: all ' + count + ' entries passed checksums at ' + fmtSpeed(archive.verifyThroughput) + ' (zero disk writes)');
+        } else {
+          vb.className = 'status-banner danger is-visible';
+          vt.textContent = isZh
+            ? ('完整性校验失败：检测到 2 个异常条目（CRC32 不匹配且存在炸包风险）。')
+            : ('Integrity check failed: 2 corrupted or high-risk entries detected.');
+        }
       });
 
       document.getElementById('extract-selected-btn').addEventListener('click', () => {
@@ -2497,11 +2825,7 @@
       document.querySelectorAll('[data-corpus]').forEach(btn => {
         btn.addEventListener('click', () => {
           state.labCorpus = btn.getAttribute('data-corpus');
-          document.querySelectorAll('[data-corpus]').forEach(b => {
-            const active = b.getAttribute('data-corpus') === state.labCorpus;
-            b.classList.toggle('is-active', active);
-            b.setAttribute('aria-pressed', String(active));
-          });
+          syncSegmented('data-corpus', state.labCorpus);
           renderPerformanceLab(false);
         });
       });
@@ -2509,11 +2833,7 @@
       document.querySelectorAll('[data-lab-threads]').forEach(btn => {
         btn.addEventListener('click', () => {
           state.labThreads = btn.getAttribute('data-lab-threads');
-          document.querySelectorAll('[data-lab-threads]').forEach(b => {
-            const active = b.getAttribute('data-lab-threads') === state.labThreads;
-            b.classList.toggle('is-active', active);
-            b.setAttribute('aria-pressed', String(active));
-          });
+          syncSegmented('data-lab-threads', state.labThreads);
           renderPerformanceLab(false);
         });
       });
@@ -2526,46 +2846,13 @@
           renderPerformanceLab(true);
           btn.disabled = false;
           btn.textContent = tr('runBench');
-        }, 280);
+        }, 260);
       });
 
       window.addEventListener('resize', () => {
         if (state.view === 'fold') drawWaveform(computeEffectiveMetrics().comp);
       });
 
-      /* Optional URL query params (?view=explorer|lab&theme=dark) for direct deep-linking */
-      const params = new URLSearchParams(window.location.search);
-      const qTheme = params.get('theme');
-      const qView = params.get('view');
-      if (qTheme || qView) {
-        const noTrans = document.createElement('style');
-        noTrans.textContent = '*, *::before, *::after { transition: none !important; }';
-        document.head.appendChild(noTrans);
-        if (qTheme === 'dark' || qTheme === 'light') {
-          state.theme = qTheme;
-          document.documentElement.setAttribute('data-theme', state.theme);
-          document.querySelectorAll('[data-theme-pick]').forEach(b => {
-            const active = b.getAttribute('data-theme-pick') === state.theme;
-            b.classList.toggle('is-active', active);
-            b.setAttribute('aria-pressed', String(active));
-          });
-        }
-        if (qView === 'fold' || qView === 'explorer' || qView === 'lab') {
-          state.view = qView;
-          document.querySelectorAll('[data-view]').forEach(b => {
-            const active = b.getAttribute('data-view') === qView;
-            b.classList.toggle('is-active', active);
-            b.setAttribute('aria-selected', String(active));
-          });
-          document.querySelectorAll('.view-panel').forEach(p => {
-            p.classList.toggle('is-visible', p.id === 'view-' + qView);
-          });
-        }
-        void document.body.offsetHeight;
-        requestAnimationFrame(() => noTrans.remove());
-      }
-
-      /* Initial Render */
       applyLanguage();
       renderTelemetryAndQueue();
       renderExplorer();

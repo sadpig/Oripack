@@ -270,6 +270,7 @@ cat > "$CONTENTS_DIR/Info.plist" <<PLIST
             <key>CFBundleTypeExtensions</key>
             <array>
                 <string>ori</string>
+                <string>oriv</string>
                 <string>oriz</string>
                 <string>oribwt</string>
                 <string>lz4</string>

@@ -5,12 +5,12 @@ import FinderSync
 final class FinderSync: FIFinderSync {
     private let supportedArchiveExtensions = [
         ".tar.gz", ".tar.lz4", ".tar.oriz", ".tar.oribwt", ".tgz",
-        ".ori", ".zip", ".tar", ".gz", ".lz4", ".oriz", ".oribwt"
+        ".oriv", ".ori", ".zip", ".tar", ".gz", ".lz4", ".oriz", ".oribwt"
     ]
 
     private let inspectableArchiveExtensions = [
         ".tar.gz", ".tar.lz4", ".tar.oriz", ".tar.oribwt", ".tgz",
-        ".zip", ".ori", ".tar"
+        ".oriv", ".zip", ".ori", ".tar"
     ]
 
     override init() {
@@ -45,6 +45,11 @@ final class FinderSync: FIFinderSync {
                 action: #selector(actionExtractSubfolder(_:)),
                 symbolName: "folder.badge.plus"
             ))
+            menu.addItem(makeMenuItem(
+                title: "折匣：校验完整性",
+                action: #selector(actionVerify(_:)),
+                symbolName: "checkmark.shield"
+            ))
             if urls.count == 1, let first = urls.first, isInspectableArchive(first) {
                 menu.addItem(makeMenuItem(
                     title: "折匣：免解压预览",
@@ -65,11 +70,27 @@ final class FinderSync: FIFinderSync {
             ))
 
             let moreItem = makeMenuItem(
-                title: "折匣：更多选项",
+                title: "折匣：预设与更多",
                 action: nil,
                 symbolName: "ellipsis.circle"
             )
-            let submenu = NSMenu(title: "折匣：更多选项")
+            let submenu = NSMenu(title: "折匣：预设与更多")
+            submenu.addItem(makeMenuItem(
+                title: "极致压缩为 .ori (Max)",
+                action: #selector(actionPresetMaxOri(_:)),
+                symbolName: "arrow.down.right.and.arrow.up.left"
+            ))
+            submenu.addItem(makeMenuItem(
+                title: "源码清理包 (过滤 .git / node_modules)",
+                action: #selector(actionPresetDevSourceClean(_:)),
+                symbolName: "chevron.left.forwardslash.chevron.right"
+            ))
+            submenu.addItem(makeMenuItem(
+                title: "AES-256 加密私密包 (.oriv)…",
+                action: #selector(actionPresetPrivateVault(_:)),
+                symbolName: "lock.shield"
+            ))
+            submenu.addItem(.separator())
             submenu.addItem(makeMenuItem(
                 title: "极限速度压缩为 .ori (LZ4)",
                 action: #selector(actionCompressOriFast(_:)),
@@ -108,6 +129,10 @@ final class FinderSync: FIFinderSync {
         dispatch(action: "extract", params: [("mode", "subfolder")], activate: false)
     }
 
+    @objc private func actionVerify(_ sender: Any?) {
+        dispatch(action: "verify", params: [], activate: false)
+    }
+
     @objc private func actionInspect(_ sender: Any?) {
         dispatch(action: "inspect", params: [], activate: true)
     }
@@ -132,6 +157,18 @@ final class FinderSync: FIFinderSync {
         dispatch(action: "compress", params: [("format", "tar.lz4")], activate: false)
     }
 
+    @objc private func actionPresetMaxOri(_ sender: Any?) {
+        dispatch(action: "compress", params: [("preset", "maxOri")], activate: false)
+    }
+
+    @objc private func actionPresetDevSourceClean(_ sender: Any?) {
+        dispatch(action: "compress", params: [("preset", "devSourceClean")], activate: false)
+    }
+
+    @objc private func actionPresetPrivateVault(_ sender: Any?) {
+        dispatch(action: "encrypt", params: [], activate: true)
+    }
+
     @objc private func actionOpenWorkbench(_ sender: Any?) {
         dispatch(action: "workbench", params: [], activate: true)
     }
@@ -149,14 +186,38 @@ final class FinderSync: FIFinderSync {
         return []
     }
 
+    private func isSplitVolume(_ url: URL) -> Bool {
+        let name = url.lastPathComponent
+        guard let dotIdx = name.lastIndex(of: ".") else { return false }
+        let stem = name[..<dotIdx]
+        let ext = name[name.index(after: dotIdx)...]
+        guard !stem.isEmpty, ext.count >= 3 else { return false }
+        guard ext.allSatisfy({ $0.isASCII && $0.isNumber }) else { return false }
+        return (Int(ext) ?? 0) >= 1
+    }
+
     private func isSupportedArchive(_ url: URL) -> Bool {
         let lower = url.lastPathComponent.lowercased()
-        return supportedArchiveExtensions.contains { lower.hasSuffix($0) }
+        if supportedArchiveExtensions.contains(where: { lower.hasSuffix($0) }) {
+            return true
+        }
+        if isSplitVolume(url) {
+            let baseLower = url.deletingPathExtension().lastPathComponent.lowercased()
+            return supportedArchiveExtensions.contains { baseLower.hasSuffix($0) }
+        }
+        return false
     }
 
     private func isInspectableArchive(_ url: URL) -> Bool {
         let lower = url.lastPathComponent.lowercased()
-        return inspectableArchiveExtensions.contains { lower.hasSuffix($0) }
+        if inspectableArchiveExtensions.contains(where: { lower.hasSuffix($0) }) {
+            return true
+        }
+        if isSplitVolume(url) {
+            let baseLower = url.deletingPathExtension().lastPathComponent.lowercased()
+            return inspectableArchiveExtensions.contains { baseLower.hasSuffix($0) }
+        }
+        return false
     }
 
     private func makeMenuItem(title: String, action: Selector?, symbolName: String) -> NSMenuItem {
