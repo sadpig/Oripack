@@ -11,6 +11,8 @@ enum OripackWorkspaceTab: String, CaseIterable, Identifiable {
     case lab = "Performance lab"
 
     var id: String { rawValue }
+
+    static let primaryTabs: [OripackWorkspaceTab] = [.fold, .explorer]
 }
 
 /// Fold vs. unfold mode on the main workbench.
@@ -155,9 +157,10 @@ final class OripackViewModel {
     var queuedItems: [QueuedFileItem] = []
     var isProcessing: Bool = false
     var progressValue: Double = 0
-    var statusMessage: String = "将文件、文件夹或压缩包拖放到上方区域，即可开始折匣或拆匣。"
-    var metricsMessage: String = "纯自研 C17 + ARM64 NEON 引擎就绪（\(OripackEngine.defaultThreadCount) 个性能核线程）"
-    var waveformSamples: [Double] = [0.28, 0.40, 0.54, 0.66, 0.73, 0.69, 0.77, 0.75, 0.81, 0.79, 0.83, 0.80, 0.85, 0.82, 0.86, 0.84]
+    var statusMessage: String = ""
+    var metricsMessage: String = ""
+    var lastRunSucceeded: Bool? = nil
+    var waveformSamples: [Double] = []
 
     // Background task handles to prevent stale updates & pile-ups
     private var directorySizingTasks: [UUID: Task<Void, Never>] = [:]
@@ -195,7 +198,7 @@ final class OripackViewModel {
 
     init() {
         OripackEngine.warmupThreadPool()
-        applyPreset(.devSourceClean)
+        applyPreset(.compatibleZip)
     }
 
     func applyPreset(_ preset: OripackPreset) {
@@ -254,22 +257,14 @@ final class OripackViewModel {
             lastOutputSummary = t("就绪", "Ready")
             lastIntegrityStatus = t("XXH64 / CRC32 就绪", "XXH64 / CRC32 ready")
         }
-        if !isProcessing {
-            metricsMessage = t(
-                "纯自研 C17 + ARM64 NEON 引擎就绪（\(OripackEngine.defaultThreadCount) 个性能核线程）",
-                "Clean-room C17 + ARM64 NEON engine ready (\(OripackEngine.defaultThreadCount) P-core threads)"
-            )
-            if queuedItems.isEmpty {
-                statusMessage = t(
-                    "将文件、文件夹或压缩包拖放到上方区域，即可开始折匣或拆匣。",
-                    "Drop files, folders, or archives onto the stage to fold or unfold."
-                )
-            }
+        if !isProcessing && lastRunSucceeded == nil {
+            metricsMessage = ""
+            statusMessage = ""
         }
         if explorerEntries.isEmpty && !isExplorerVaultLocked {
             previewText = t(
-                "打开任意 .zip、.ori、.oriv、.tar.* 或 .001 分卷压缩包（或点击「加载中文示例」），无需解压即可直接浏览内部文件。",
-                "Open any .zip, .ori, .oriv, .tar.*, or .001 archive (or click Load CJK sample) to inspect entries without extracting."
+                "选择左侧条目即可直接预览内容。",
+                "Select an entry on the left to preview its contents."
             )
         }
         if labRows.isEmpty && !labRunning {
@@ -377,6 +372,13 @@ final class OripackViewModel {
         }
     }
 
+    func removeQueuedItem(id: UUID) {
+        directorySizingTasks[id]?.cancel()
+        directorySizingTasks.removeValue(forKey: id)
+        queuedItems.removeAll { $0.id == id }
+        updateIdleTelemetry()
+    }
+
     func clearQueue() {
         for task in directorySizingTasks.values {
             task.cancel()
@@ -384,7 +386,9 @@ final class OripackViewModel {
         directorySizingTasks.removeAll()
         queuedItems.removeAll()
         progressValue = 0
-        statusMessage = t("列表已清空。请拖入文件或点击「添加文件…」。", "Queue cleared. Drop files or click Add files.")
+        lastRunSucceeded = nil
+        statusMessage = ""
+        metricsMessage = ""
         updateIdleTelemetry()
     }
 
@@ -500,12 +504,8 @@ final class OripackViewModel {
             lastHygieneSummary = t("保留全部原始文件", "All source files included")
         }
 
-        if !active.isEmpty && !isProcessing {
-            statusMessage = operation == .fold
-                ? t("准备将 \(OripackFormat.bytes(total)) 折叠为 .\(effectiveExtension)",
-                    "Ready to fold \(OripackFormat.bytes(total)) as .\(effectiveExtension)")
-                : t("准备拆解 \(active.first?.name ?? "压缩包")",
-                    "Ready to unfold \(active.first?.name ?? "archive")")
+        if !active.isEmpty && !isProcessing && lastRunSucceeded == nil {
+            statusMessage = ""
         }
     }
 
@@ -550,8 +550,10 @@ final class OripackViewModel {
         let post = postAction
 
         isProcessing = true
-        progressValue = 0.15
-        statusMessage = t("正在使用 \(formatKind.displayName) 打包 \(urls.count) 个项目…", "Folding \(urls.count) item(s) as \(formatKind.displayName)...")
+        lastRunSucceeded = nil
+        progressValue = 0.18
+        statusMessage = t("正在压缩为 \(formatKind.displayName)…", "Compressing as \(formatKind.displayName)...")
+        metricsMessage = ""
 
         Task {
             do {
@@ -620,15 +622,19 @@ final class OripackViewModel {
                     : ""
 
                 progressValue = 1.0
-                statusMessage = t("已将 \(result.entryCount) 项折叠至 \(result.finalURL.lastPathComponent)\(volSuffix)",
-                                  "Folded \(result.entryCount) entries to \(result.finalURL.lastPathComponent)\(volSuffix)")
-                metricsMessage = "\(OripackFormat.speed(mbps)) · \(OripackFormat.duration(result.elapsed)) · \(OripackFormat.bytes(result.packedBytes))"
-                onRecentSummaryUpdated?(t("最近折匣：\(result.finalURL.lastPathComponent) (\(OripackFormat.speed(mbps)))",
-                                          "Last fold: \(result.finalURL.lastPathComponent) (\(OripackFormat.speed(mbps)))"))
+                lastRunSucceeded = true
+                statusMessage = t("已完成：\(result.finalURL.lastPathComponent)\(volSuffix)",
+                                  "Done: \(result.finalURL.lastPathComponent)\(volSuffix)")
+                metricsMessage = t("节省 \(String(format: "%.1f%%", savedPct)) · \(OripackFormat.bytes(result.packedBytes)) · \(OripackFormat.speed(mbps)) · \(OripackFormat.duration(result.elapsed))",
+                                   "\(String(format: "%.1f%%", savedPct)) saved · \(OripackFormat.bytes(result.packedBytes)) · \(OripackFormat.speed(mbps)) · \(OripackFormat.duration(result.elapsed))")
+                onRecentSummaryUpdated?(t("最近压缩：\(result.finalURL.lastPathComponent) (\(OripackFormat.speed(mbps)))",
+                                          "Last compress: \(result.finalURL.lastPathComponent) (\(OripackFormat.speed(mbps)))"))
                 isProcessing = false
             } catch {
                 progressValue = 0
-                statusMessage = t("折匣失败：\(error.localizedDescription)", "Fold failed: \(error.localizedDescription)")
+                lastRunSucceeded = false
+                statusMessage = t("压缩失败：\(error.localizedDescription)", "Compression failed: \(error.localizedDescription)")
+                metricsMessage = ""
                 isProcessing = false
             }
         }
@@ -661,8 +667,10 @@ final class OripackViewModel {
         let post = postAction
 
         isProcessing = true
+        lastRunSucceeded = nil
         progressValue = 0.2
-        statusMessage = t("正在拆解 \(target.lastPathComponent)…", "Unfolding \(target.lastPathComponent)...")
+        statusMessage = t("正在解压 \(target.lastPathComponent)…", "Extracting \(target.lastPathComponent)...")
+        metricsMessage = ""
 
         Task {
             do {
@@ -757,15 +765,18 @@ final class OripackViewModel {
                 pushWaveform(normalized: min(0.98, max(0.3, mbps / 4000.0)))
 
                 progressValue = 1.0
-                statusMessage = t("已拆解 \(outcome.count) 项至 \(destDir.lastPathComponent)/",
-                                  "Unfolded \(outcome.count) entries into \(destDir.lastPathComponent)/")
-                metricsMessage = "\(OripackFormat.speed(mbps)) · \(OripackFormat.duration(outcome.elapsed))"
-                onRecentSummaryUpdated?(t("最近拆匣：\(target.lastPathComponent) (\(OripackFormat.speed(mbps)))",
-                                          "Last unfold: \(target.lastPathComponent) (\(OripackFormat.speed(mbps)))"))
+                lastRunSucceeded = true
+                statusMessage = t("已解压 \(outcome.count) 项到 \(destDir.lastPathComponent)/",
+                                  "Extracted \(outcome.count) items to \(destDir.lastPathComponent)/")
+                metricsMessage = "\(OripackFormat.bytes(outcome.outBytes)) · \(OripackFormat.speed(mbps)) · \(OripackFormat.duration(outcome.elapsed))"
+                onRecentSummaryUpdated?(t("最近解压：\(target.lastPathComponent) (\(OripackFormat.speed(mbps)))",
+                                          "Last extract: \(target.lastPathComponent) (\(OripackFormat.speed(mbps)))"))
                 isProcessing = false
             } catch {
                 progressValue = 0
-                statusMessage = t("拆匣失败：\(error.localizedDescription)", "Unfold failed: \(error.localizedDescription)")
+                lastRunSucceeded = false
+                statusMessage = t("解压失败：\(error.localizedDescription)", "Extraction failed: \(error.localizedDescription)")
+                metricsMessage = ""
                 isProcessing = false
             }
         }

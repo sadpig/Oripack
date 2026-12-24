@@ -1,14 +1,13 @@
 import SwiftUI
 import AppKit
 
-/// Root macOS workbench window combining a single-line toolbar, live telemetry strip, and active workspace view.
+/// Root macOS workbench window combining a clean single-line toolbar and active workspace view.
 struct OripackRootView: View {
     @Bindable var vm: OripackViewModel
 
     var body: some View {
         VStack(spacing: 0) {
             unifiedToolbar
-            TelemetryStripView(vm: vm)
 
             Group {
                 switch vm.activeTab {
@@ -27,58 +26,58 @@ struct OripackRootView: View {
 
     private var unifiedToolbar: some View {
         let scheme = vm.appearance.colorScheme
-        return HStack(spacing: 16) {
-            HStack(spacing: 10) {
-                OripackMarkView(size: 26)
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(vm.language == .zh ? "折匣" : "Oripack")
-                        .font(.system(size: 18, weight: .bold))
-                        .tracking(-0.4)
-                    Text(vm.language == .zh ? "Oripack" : "折匣")
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(.secondary)
-                }
+        return HStack(spacing: 14) {
+            HStack(spacing: 8) {
+                OripackMarkView(size: 22)
+                Text(vm.language == .zh ? "折匣" : "Oripack")
+                    .font(.system(size: 16, weight: .bold))
+                    .tracking(-0.3)
             }
 
             Spacer()
 
             Picker("Workspace", selection: $vm.activeTab) {
-                ForEach(OripackWorkspaceTab.allCases) { tab in
+                ForEach(OripackWorkspaceTab.primaryTabs) { tab in
                     Text(tab.title(vm.language)).tag(tab)
                 }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(width: 340)
+            .frame(width: 240)
 
             Spacer()
 
-            HStack(spacing: 10) {
-                Picker("Language", selection: $vm.language) {
-                    ForEach(AppLanguage.allCases) { lang in
-                        Text(lang.rawValue).tag(lang)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 96)
-                .onChange(of: vm.language) { _, _ in
+            HStack(spacing: 6) {
+                Button {
+                    vm.language = vm.language == .zh ? .en : .zh
                     vm.refreshLanguageStrings()
+                } label: {
+                    Text(vm.language == .zh ? "EN" : "中文")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .frame(minWidth: 32, minHeight: 26)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .help(vm.t("切换界面语言", "Switch language"))
 
-                Picker("Appearance", selection: $vm.appearance) {
-                    ForEach(AppAppearanceMode.allCases) { mode in
-                        Text(mode.title(vm.language)).tag(mode)
-                    }
+                Button {
+                    vm.appearance = vm.appearance == .light ? .dark : .light
+                } label: {
+                    Image(systemName: vm.appearance == .light ? "moon" : "sun.max")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 28, height: 26)
+                        .contentShape(Rectangle())
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 112)
+                .buttonStyle(.plain)
+                .help(vm.t("切换浅色 / 深色外观", "Toggle light / dark appearance"))
             }
         }
-        .padding(.horizontal, 20)
+        .padding(.leading, 78)
+        .padding(.trailing, 18)
         .padding(.vertical, 10)
-        .background(OripackColors.surface(scheme).opacity(0.95))
+        .background(OripackColors.surface(scheme))
         .overlay(alignment: .bottom) {
             Rectangle().fill(OripackColors.seam(scheme)).frame(height: 1)
         }

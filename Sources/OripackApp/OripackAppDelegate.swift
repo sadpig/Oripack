@@ -230,13 +230,13 @@ final class OripackAppDelegate: NSObject, NSApplicationDelegate {
         }
 
         let rootView = OripackRootView(vm: viewModel)
-            .frame(minWidth: 1080, minHeight: 700)
+            .frame(minWidth: 820, minHeight: 540)
         let hostingController = NSHostingController(rootView: rootView)
 
         let window = NSWindow(contentViewController: hostingController)
         window.title = "折匣 Oripack"
-        window.setContentSize(NSSize(width: 1120, height: 740))
-        window.minSize = NSSize(width: 1080, height: 700)
+        window.setContentSize(NSSize(width: 920, height: 600))
+        window.minSize = NSSize(width: 820, height: 540)
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden

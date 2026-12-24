@@ -13,10 +13,10 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
 extension OripackWorkspaceTab {
     func title(_ lang: AppLanguage) -> String {
         switch (self, lang) {
-        case (.fold, .zh): return "折匣 / 拆匣"
-        case (.fold, .en): return "Fold & unfold"
-        case (.explorer, .zh): return "免解压浏览"
-        case (.explorer, .en): return "Archive explorer"
+        case (.fold, .zh): return "压缩与解压"
+        case (.fold, .en): return "Compress & Extract"
+        case (.explorer, .zh): return "浏览压缩包"
+        case (.explorer, .en): return "Browse Archive"
         case (.lab, .zh): return "性能实验室"
         case (.lab, .en): return "Performance lab"
         }
@@ -26,10 +26,10 @@ extension OripackWorkspaceTab {
 extension WorkbenchOperation {
     func title(_ lang: AppLanguage) -> String {
         switch (self, lang) {
-        case (.fold, .zh): return "折匣（压缩）"
-        case (.fold, .en): return "Fold (compress)"
-        case (.unfold, .zh): return "拆匣（解压）"
-        case (.unfold, .en): return "Unfold (extract)"
+        case (.fold, .zh): return "压缩"
+        case (.fold, .en): return "Compress"
+        case (.unfold, .zh): return "解压"
+        case (.unfold, .en): return "Extract"
         }
     }
 }
