@@ -1,5 +1,9 @@
 # 更新日志 (Changelog)
 
+## [2.0.1] - 2026-12-24
+- feat(finder): add Finder top-right toolbar button and default extract to same-name subfolder
+
+
 ## [2.0.0] - 2026-12-24
 ### 新增
 - **AES-256-GCM 认证加密保险箱（`.oriv`）**：基于 Apple 系统原生 `CryptoKit`（CSPRNG 随机盐 + PBKDF2-HMAC-SHA256 + `HKDF<SHA256>` + `AES.GCM` 32B 头部 AAD），支持密码错误与数据篡改检测，免解压浏览器支持内存解锁浏览。
