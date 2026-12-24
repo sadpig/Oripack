@@ -291,10 +291,29 @@ cat > "$CONTENTS_DIR/Info.plist" <<PLIST
             <string>Alternate</string>
             <key>CFBundleTypeExtensions</key>
             <array>
+                <string>7z</string>
                 <string>zip</string>
                 <string>tar</string>
+                <string>zst</string>
+                <string>zstd</string>
+                <string>tzst</string>
                 <string>gz</string>
                 <string>tgz</string>
+                <string>bz2</string>
+                <string>tbz2</string>
+                <string>tbz</string>
+                <string>xz</string>
+                <string>txz</string>
+                <string>lz</string>
+                <string>tlz</string>
+                <string>br</string>
+                <string>lrz</string>
+                <string>aar</string>
+                <string>sz</string>
+                <string>snappy</string>
+                <string>wim</string>
+                <string>dmg</string>
+                <string>iso</string>
             </array>
         </dict>
     </array>

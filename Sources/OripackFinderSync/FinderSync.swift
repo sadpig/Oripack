@@ -4,13 +4,19 @@ import FinderSync
 @objc(OripackFinderSync)
 final class FinderSync: FIFinderSync {
     private let supportedArchiveExtensions = [
-        ".tar.gz", ".tar.lz4", ".tar.oriz", ".tar.oribwt", ".tgz",
-        ".oriv", ".ori", ".zip", ".tar", ".gz", ".lz4", ".oriz", ".oribwt"
+        ".tar.gz", ".tar.lz4", ".tar.oriz", ".tar.oribwt", ".tar.zst", ".tar.bz2", ".tar.xz",
+        ".tar.lz", ".tar.br", ".tar.lrz", ".tar.sz", ".tar.snappy",
+        ".tgz", ".tzst", ".tbz2", ".tbz", ".txz", ".tlz",
+        ".oriv", ".ori", ".zip", ".7z", ".tar", ".aar", ".wim", ".dmg", ".iso",
+        ".zst", ".zstd", ".gz", ".bz2", ".xz", ".lz", ".lz4", ".br", ".lrz", ".sz", ".snappy",
+        ".oriz", ".oribwt"
     ]
 
     private let inspectableArchiveExtensions = [
-        ".tar.gz", ".tar.lz4", ".tar.oriz", ".tar.oribwt", ".tgz",
-        ".oriv", ".zip", ".ori", ".tar"
+        ".tar.gz", ".tar.lz4", ".tar.oriz", ".tar.oribwt", ".tar.zst", ".tar.bz2", ".tar.xz",
+        ".tar.lz", ".tar.br", ".tar.lrz", ".tar.sz", ".tar.snappy",
+        ".tgz", ".tzst", ".tbz2", ".tbz", ".txz", ".tlz",
+        ".oriv", ".zip", ".ori", ".7z", ".tar", ".aar", ".wim", ".iso"
     ]
 
     override init() {

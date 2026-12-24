@@ -78,6 +78,8 @@ extension LoadedArchiveKind {
         switch (self, lang) {
         case (.zip, .zh): return "ZIP (PKWARE / ZIP64)"
         case (.zip, .en): return "ZIP (PKWARE / ZIP64)"
+        case (.extended, .zh): return "扩展压缩容器"
+        case (.extended, .en): return "Extended Archive"
         case (.ori, .zh): return "ORI (并行随机索引)"
         case (.ori, .en): return "ORI (Parallel random-access)"
         case (.tar(let c), _): return "TAR (\(c.fileExtension))"

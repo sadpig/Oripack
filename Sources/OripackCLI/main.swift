@@ -110,6 +110,7 @@ struct OripackCLI {
     private static func runCompress(args: [String]) {
         var preset: OripackPreset?
         var format: QuickCompressFormat = .zip
+        var extendedFormat: OripackFormatKind? = nil
         var level: OriLevel = .balanced
         var password: String? = nil
         var volumeSizeBytes: Int64? = nil
@@ -129,7 +130,15 @@ struct OripackCLI {
                 preset = p
                 i += 2
             } else if arg == "--format", i + 1 < args.count {
-                format = QuickCompressFormat(rawValue: args[i + 1]) ?? .zip
+                let raw = args[i + 1].lowercased()
+                if let q = QuickCompressFormat(rawValue: raw) {
+                    format = q
+                    extendedFormat = nil
+                } else if let ext = OripackFormatKind(rawValue: raw) {
+                    extendedFormat = ext
+                } else {
+                    fail("未知格式：\(args[i + 1])（支持: ori, 7z, zip, tar, zstd, gzip, bzip2, xz, lzip, lz4, brotli, lrzip, aar, snappy, wim, dmg, iso）", notify: notify)
+                }
                 i += 2
             } else if arg == "--level", i + 1 < args.count {
                 switch args[i + 1].lowercased() {
@@ -187,6 +196,17 @@ struct OripackCLI {
                     level: preset.level,
                     exclusionFilter: effectiveFilter,
                     password: preset.requiresPassword ? effectivePassword : password,
+                    volumeSizeBytes: volumeSizeBytes,
+                    postAction: postAction
+                )
+            } else if let extFmt = extendedFormat {
+                let filter = ArchiveExclusionFilter(presets: filterPresets, customPatterns: customExcludes)
+                res = try OripackQuickActions.compress(
+                    urls: urls,
+                    formatKind: extFmt,
+                    level: level,
+                    exclusionFilter: filter,
+                    password: password,
                     volumeSizeBytes: volumeSizeBytes,
                     postAction: postAction
                 )

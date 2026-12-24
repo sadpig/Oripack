@@ -211,25 +211,62 @@ struct FoldUnfoldView: View {
             // Right: Clean Hairline-Separated Inspector
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    inspectorSection(vm.t("算法与容器", "Codec & container")) {
-                        Picker("Codec", selection: $vm.selectedCodec) {
-                            Text("OriLZ4").tag(OriCodec.lz4)
-                            Text("Deflate").tag(OriCodec.deflate)
-                            Text("OriZ").tag(OriCodec.oriz)
-                            Text("OriBWT").tag(OriCodec.oribwt)
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        .onChange(of: vm.selectedCodec) { _, _ in vm.updateIdleTelemetry() }
-
-                        Picker("Format", selection: $vm.selectedFormat) {
-                            ForEach(FoldOutputFormat.allCases) { f in
-                                Text(f.title(vm.language)).tag(f)
+                    inspectorSection(vm.t("目标格式（18 种全格式）", "Target format (18 formats)")) {
+                        HStack {
+                            Text(vm.t("压缩格式", "Format"))
+                                .font(.system(size: 15, weight: .medium))
+                            Spacer()
+                            Menu {
+                                ForEach(OripackFormatKind.allCases) { kind in
+                                    Button {
+                                        vm.selectedFormatKind = kind
+                                        vm.updateIdleTelemetry()
+                                    } label: {
+                                        HStack {
+                                            Text("\(kind.displayName)  (.\(kind.archiveExtension))")
+                                            Spacer()
+                                            Text("⌃⇧\(kind.shortcutKey)")
+                                        }
+                                    }
+                                    .keyboardShortcut(KeyEquivalent(Character(kind.shortcutKey.lowercased())), modifiers: [.control, .shift])
+                                }
+                            } label: {
+                                HStack(spacing: 8) {
+                                    RoundedRectangle(cornerRadius: 4)
+                                        .fill(Color(
+                                            red: Double((vm.selectedFormatKind.badgeColorHex >> 16) & 0xFF) / 255.0,
+                                            green: Double((vm.selectedFormatKind.badgeColorHex >> 8) & 0xFF) / 255.0,
+                                            blue: Double(vm.selectedFormatKind.badgeColorHex & 0xFF) / 255.0
+                                        ))
+                                        .frame(width: 12, height: 12)
+                                    Text(vm.selectedFormatKind.displayName)
+                                        .font(.system(size: 14, weight: .semibold))
+                                    Text(".\(vm.selectedFormatKind.archiveExtension)")
+                                        .font(.system(size: 12, design: .monospaced))
+                                        .foregroundStyle(.secondary)
+                                    Image(systemName: "chevron.up.chevron.down")
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(.secondary)
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(OripackColors.canvas(scheme), in: RoundedRectangle(cornerRadius: 7))
+                                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(OripackColors.seam(scheme), lineWidth: 1))
                             }
+                            .menuStyle(.borderlessButton)
                         }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        .onChange(of: vm.selectedFormat) { _, _ in vm.updateIdleTelemetry() }
+
+                        if vm.selectedFormatKind == .ori {
+                            Picker("Codec", selection: $vm.selectedCodec) {
+                                Text("OriLZ4").tag(OriCodec.lz4)
+                                Text("Deflate").tag(OriCodec.deflate)
+                                Text("OriZ").tag(OriCodec.oriz)
+                                Text("OriBWT").tag(OriCodec.oribwt)
+                            }
+                            .pickerStyle(.segmented)
+                            .labelsHidden()
+                            .onChange(of: vm.selectedCodec) { _, _ in vm.updateIdleTelemetry() }
+                        }
 
                         Picker("Level", selection: $vm.selectedLevel) {
                             ForEach(OriLevel.allCases, id: \.self) { level in
@@ -239,7 +276,10 @@ struct FoldUnfoldView: View {
                         .pickerStyle(.segmented)
                         .labelsHidden()
 
-                        Text(vm.selectedCodec.localizedDescription(vm.language))
+                        Text(vm.selectedFormatKind == .ori
+                             ? vm.selectedCodec.localizedDescription(vm.language)
+                             : vm.t("完整支持 7Z / ZIP / TAR / ZSTD / GZIP / BZIP2 / XZ / LZIP / LZ4 / BROTLI / LRZIP / AAR / SNAPPY / WIM / DMG / ISO / ORI / ORIV 共 18 种格式。",
+                                    "Full support for 7Z, ZIP, TAR, ZSTD, GZIP, BZIP2, XZ, LZIP, LZ4, BROTLI, LRZIP, AAR, SNAPPY, WIM, DMG, ISO, ORI, and ORIV (18 formats)."))
                             .font(.system(size: 13))
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)

@@ -426,4 +426,58 @@ public enum OripackEngine {
         )
         return OriResult(data: outData, metrics: metrics)
     }
+
+    // MARK: - Clean-Room Snappy & LZIP Codecs
+
+    /// Clean-room Snappy Framing Format (`0xFF 06 00 00 sNaPpY`) compression with ARM64 hardware CRC32C.
+    public static func compressSnappy(_ input: Data, threads: Int = 0) throws -> Data {
+        var outPtr: UnsafeMutablePointer<UInt8>?
+        var outLen: Int = 0
+        let status: ori_status_t = input.withUnsafeBytes { raw in
+            let ptr = raw.baseAddress?.assumingMemoryBound(to: UInt8.self)
+            return ori_snappy_frame_compress_alloc(ptr, input.count, &outPtr, &outLen, Int32(threads))
+        }
+        guard status == ORI_OK else { throw OriError(status: status) }
+        guard let buf = outPtr else { return Data() }
+        return Data(bytesNoCopy: buf, count: outLen, deallocator: .custom { ptr, _ in ori_free(ptr) })
+    }
+
+    /// Clean-room Snappy Framing Format decompression with CRC32C verification.
+    public static func decompressSnappy(_ input: Data) throws -> Data {
+        var outPtr: UnsafeMutablePointer<UInt8>?
+        var outLen: Int = 0
+        let status: ori_status_t = input.withUnsafeBytes { raw in
+            let ptr = raw.baseAddress?.assumingMemoryBound(to: UInt8.self)
+            return ori_snappy_frame_decompress_alloc(ptr, input.count, &outPtr, &outLen)
+        }
+        guard status == ORI_OK else { throw OriError(status: status) }
+        guard let buf = outPtr else { return Data() }
+        return Data(bytesNoCopy: buf, count: outLen, deallocator: .custom { ptr, _ in ori_free(ptr) })
+    }
+
+    /// Clean-room LZIP v1 (`LZIP`) + LZMA1 range-coded compression.
+    public static func compressLzip(_ input: Data, level: OriLevel = .balanced) throws -> Data {
+        var outPtr: UnsafeMutablePointer<UInt8>?
+        var outLen: Int = 0
+        let status: ori_status_t = input.withUnsafeBytes { raw in
+            let ptr = raw.baseAddress?.assumingMemoryBound(to: UInt8.self)
+            return ori_lzip_compress_alloc(ptr, input.count, &outPtr, &outLen, level.cValue)
+        }
+        guard status == ORI_OK else { throw OriError(status: status) }
+        guard let buf = outPtr else { return Data() }
+        return Data(bytesNoCopy: buf, count: outLen, deallocator: .custom { ptr, _ in ori_free(ptr) })
+    }
+
+    /// Clean-room LZIP v1 (`LZIP`) + LZMA1 range-coded decompression with CRC32 verification.
+    public static func decompressLzip(_ input: Data) throws -> Data {
+        var outPtr: UnsafeMutablePointer<UInt8>?
+        var outLen: Int = 0
+        let status: ori_status_t = input.withUnsafeBytes { raw in
+            let ptr = raw.baseAddress?.assumingMemoryBound(to: UInt8.self)
+            return ori_lzip_decompress_alloc(ptr, input.count, &outPtr, &outLen)
+        }
+        guard status == ORI_OK else { throw OriError(status: status) }
+        guard let buf = outPtr else { return Data() }
+        return Data(bytesNoCopy: buf, count: outLen, deallocator: .custom { ptr, _ in ori_free(ptr) })
+    }
 }

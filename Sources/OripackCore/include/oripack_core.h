@@ -224,6 +224,28 @@ ori_status_t ori_oribwt_decompress_alloc(
     int num_threads
 );
 
+/* Clean-Room Snappy Framing + Block (ARM64 Hardware CRC32C) */
+ori_status_t ori_snappy_frame_compress_alloc(
+    const uint8_t *src, size_t src_len,
+    uint8_t **out_buf, size_t *out_len,
+    int num_threads
+);
+ori_status_t ori_snappy_frame_decompress_alloc(
+    const uint8_t *src, size_t src_len,
+    uint8_t **out_buf, size_t *out_len
+);
+
+/* Clean-Room LZIP v1 ("LZIP") + LZMA1 Range-Coded Codec */
+ori_status_t ori_lzip_compress_alloc(
+    const uint8_t *src, size_t src_len,
+    uint8_t **out_buf, size_t *out_len,
+    ori_level_t level
+);
+ori_status_t ori_lzip_decompress_alloc(
+    const uint8_t *src, size_t src_len,
+    uint8_t **out_buf, size_t *out_len
+);
+
 #ifdef __cplusplus
 }
 #endif

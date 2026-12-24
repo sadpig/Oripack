@@ -47,6 +47,7 @@ struct UnifiedArchiveEntry: Identifiable, Sendable {
         case zip(ZipEntry)
         case ori(OriEntry)
         case tar(TarEntry)
+        case extended(ExtendedArchiveEntry)
     }
 
     let id: String
@@ -66,6 +67,7 @@ enum LoadedArchiveKind: Sendable {
     case ori
     case tar(TarCompression)
     case vault(QuickCompressFormat)
+    case extended
 }
 
 /// Benchmark corpus types for the built-in Performance Lab.
@@ -136,6 +138,7 @@ final class OripackViewModel {
     var selectedPreset: OripackPreset = .compatibleZip
     var selectedCodec: OriCodec = .oriz
     var selectedFormat: FoldOutputFormat = .ori
+    var selectedFormatKind: OripackFormatKind = .ori
     var selectedLevel: OriLevel = .balanced
     var useMultiCore: Bool = true
     var filenameEncoding: ZipFilenameEncoding = .auto
@@ -201,6 +204,7 @@ final class OripackViewModel {
         case .fastOri:
             selectedCodec = .lz4
             selectedFormat = .ori
+            selectedFormatKind = .ori
             selectedLevel = .fast
             excludeMacMetadata = true
             excludeVCS = false
@@ -209,6 +213,7 @@ final class OripackViewModel {
         case .maxOri:
             selectedCodec = .oribwt
             selectedFormat = .ori
+            selectedFormatKind = .ori
             selectedLevel = .max
             excludeMacMetadata = true
             excludeVCS = false
@@ -217,6 +222,7 @@ final class OripackViewModel {
         case .compatibleZip:
             selectedCodec = .deflate
             selectedFormat = .zip
+            selectedFormatKind = .zip
             selectedLevel = .balanced
             excludeMacMetadata = true
             excludeVCS = false
@@ -225,6 +231,7 @@ final class OripackViewModel {
         case .devSourceClean:
             selectedCodec = .oriz
             selectedFormat = .ori
+            selectedFormatKind = .ori
             selectedLevel = .balanced
             excludeMacMetadata = true
             excludeVCS = true
@@ -233,6 +240,7 @@ final class OripackViewModel {
         case .privateVault:
             selectedCodec = .oriz
             selectedFormat = .ori
+            selectedFormatKind = .ori
             selectedLevel = .balanced
             excludeMacMetadata = true
             excludeVCS = false
@@ -312,20 +320,7 @@ final class OripackViewModel {
     }
 
     var effectiveExtension: String {
-        let base: String
-        switch selectedFormat {
-        case .ori:
-            base = "ori"
-        case .zip:
-            base = "zip"
-        case .tarCompressed:
-            switch selectedCodec {
-            case .lz4: base = "tar.lz4"
-            case .deflate, .gzip: base = "tar.gz"
-            case .oriz: base = "tar.oriz"
-            case .oribwt: base = "tar.oribwt"
-            }
-        }
+        let base = selectedFormatKind.archiveExtension
         return isEncryptionEnabled ? "\(base).\(OripackVault.fileExtension)" : base
     }
 
@@ -546,70 +541,49 @@ final class OripackViewModel {
         guard savePanel.runModal() == .OK, let destURL = savePanel.url else { return }
 
         let urls = itemsToFold.map(\.url)
-        let format = selectedFormat
+        let formatKind = selectedFormatKind
         let codec = selectedCodec
         let level = selectedLevel
         let filter = activeExclusionFilter
-        let multi = useMultiCore
         let password = vaultPassword.trimmingCharacters(in: .whitespacesAndNewlines)
         let volPreset = volumePreset
         let post = postAction
 
         isProcessing = true
         progressValue = 0.15
-        statusMessage = t("正在扫描并过滤 \(urls.count) 个项目…", "Scanning and filtering \(urls.count) item(s)...")
+        statusMessage = t("正在使用 \(formatKind.displayName) 打包 \(urls.count) 个项目…", "Folding \(urls.count) item(s) as \(formatKind.displayName)...")
 
         Task {
             do {
                 let result = try await Task.detached(priority: .userInitiated) { () -> (rawBytes: Int, packedBytes: Int, elapsed: Double, entryCount: Int, finalURL: URL, volumeCount: Int) in
                     let start = DispatchTime.now().uptimeNanoseconds
-                    var inputItems: [ArchiveInputItem] = []
-                    for url in urls {
-                        let collected = try ArchiveInputItem.collectFiltered(from: url, filter: filter)
-                        inputItems.append(contentsOf: collected)
-                    }
-                    let rawTotal = inputItems.reduce(0) { $0 + $1.data.count }
                     let stripMac = filter.presets.contains(.macMetadata)
-
-                    var archiveData: Data
-                    switch format {
-                    case .ori:
-                        let blockSize = multi ? 1_048_576 : 4_194_304
-                        archiveData = try OriArchive.create(
-                            items: inputItems,
-                            codec: codec == .gzip ? .deflate : codec,
-                            level: level,
-                            blockSize: blockSize,
-                            cleanMacMetadata: stripMac
-                        )
-                    case .zip:
-                        archiveData = try ZipArchive.create(
-                            items: inputItems,
-                            method: .deflate,
-                            level: level,
-                            cleanMacMetadata: stripMac
-                        )
-                    case .tarCompressed:
-                        let tarComp: TarCompression
-                        switch codec {
-                        case .lz4: tarComp = .lz4
-                        case .deflate, .gzip: tarComp = .gzip
-                        case .oriz: tarComp = .oriz
-                        case .oribwt: tarComp = .oribwt
+                    let writeURL = password.isEmpty
+                        ? destURL
+                        : FileManager.default.temporaryDirectory.appendingPathComponent("oripack_ui_\(UUID().uuidString).\(formatKind.archiveExtension)")
+                    defer {
+                        if writeURL != destURL {
+                            try? FileManager.default.removeItem(at: writeURL)
                         }
-                        archiveData = try TarArchive.create(
-                            items: inputItems,
-                            compression: tarComp,
-                            level: level,
-                            cleanMacMetadata: stripMac
-                        )
                     }
 
+                    let metrics = try OripackExtendedEngine.compress(
+                        urls: urls,
+                        format: formatKind,
+                        to: writeURL,
+                        level: level,
+                        oriCodec: codec == .gzip ? .deflate : codec,
+                        cleanMacMetadata: stripMac,
+                        exclusionFilter: filter
+                    )
+
+                    var finalPackedBytes = Int(metrics.outputBytes)
                     if !password.isEmpty {
-                        archiveData = try OripackVault.encrypt(data: archiveData, password: password)
+                        let plain = try Data(contentsOf: writeURL, options: .mappedIfSafe)
+                        let encrypted = try OripackVault.encrypt(data: plain, password: password)
+                        try encrypted.write(to: destURL, options: [])
+                        finalPackedBytes = encrypted.count
                     }
-
-                    try archiveData.write(to: destURL, options: .atomic)
 
                     var finalOutputURL = destURL
                     var volumeCount = 1
@@ -624,7 +598,7 @@ final class OripackViewModel {
                     OripackPostAction.perform(post, sourceURLs: urls, outputURL: finalOutputURL)
 
                     let elapsed = max(0.0001, Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000_000.0)
-                    return (rawTotal, archiveData.count, elapsed, inputItems.count, finalOutputURL, volumeCount)
+                    return (Int(metrics.inputBytes), finalPackedBytes, elapsed, metrics.entryCount, finalOutputURL, volumeCount)
                 }.value
 
                 let mbps = (Double(max(1, result.rawBytes)) / (1024.0 * 1024.0)) / result.elapsed
@@ -638,7 +612,7 @@ final class OripackViewModel {
                                      "From \(OripackFormat.bytes(result.rawBytes)) across \(result.entryCount) entries")
                 lastIntegrityStatus = !password.isEmpty
                     ? "AES-256-GCM + XXH64"
-                    : (format == .zip ? t("CRC32 校验通过", "CRC32 verified") : t("XXH64 校验通过", "XXH64 verified"))
+                    : (formatKind == .zip ? t("CRC32 校验通过", "CRC32 verified") : t("\(formatKind.displayName) 校验通过", "\(formatKind.displayName) verified"))
                 pushWaveform(normalized: min(0.98, max(0.25, mbps / 2500.0)))
 
                 let volSuffix = result.volumeCount > 1
@@ -694,6 +668,17 @@ final class OripackViewModel {
             do {
                 let outcome = try await Task.detached(priority: .userInitiated) { () -> (outBytes: Int, inBytes: Int, elapsed: Double, count: Int) in
                     let start = DispatchTime.now().uptimeNanoseconds
+
+                    if let extOutcome = try OripackExtendedEngine.extractExtended(
+                        archiveURL: target,
+                        to: destDir,
+                        cleanMacMetadata: stripMeta
+                    ) {
+                        let inSize = (try? FileManager.default.attributesOfItem(atPath: target.path)[.size] as? NSNumber)?.intValue ?? 0
+                        OripackPostAction.perform(post, sourceURLs: [target], outputURL: destDir)
+                        let elapsed = max(0.0001, Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000_000.0)
+                        return (Int(extOutcome.extractedBytes), inSize, elapsed, extOutcome.entryCount)
+                    }
 
                     var workingData: Data
                     var effectiveName: String
@@ -928,8 +913,24 @@ final class OripackViewModel {
                         let unified = Self.mapTarEntries(entries, tarComp: tarComp)
                         let ms = Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000.0
                         return (.tar(tarComp), unified, data, ms)
+                    } else if let extEntries = try OripackExtendedEngine.listExtended(archiveURL: url, cleanMacMetadata: stripMeta) {
+                        let unified = extEntries.map { e in
+                            UnifiedArchiveEntry(
+                                id: e.path,
+                                path: e.path,
+                                uncompressedSize: e.uncompressedSize,
+                                compressedSize: e.compressedSize,
+                                checksumDisplay: e.methodLabel,
+                                isDirectory: e.isDirectory,
+                                methodLabel: e.methodLabel,
+                                source: .extended(e),
+                                isSelectedForExtract: !e.isDirectory
+                            )
+                        }
+                        let ms = Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000_000.0 * 1000.0
+                        return (.extended, unified, nil, ms)
                     } else {
-                        throw ArchiveError.invalidFormat("Explorer supports .zip, .ori, .oriv, .tar.*, and .001 split volumes.")
+                        throw ArchiveError.invalidFormat("Unsupported archive format.")
                     }
                 }.value
 
@@ -1165,6 +1166,8 @@ final class OripackViewModel {
                             return try TarArchive.extractEntry(path: te.path, from: blob, compression: comp)
                         }
                         return Data()
+                    case .extended(let extEntry):
+                        return Data("[\(extEntry.methodLabel)] \(extEntry.path)\n\n请返回工作台点击「拆匣」或在 Finder 右键解压以访问完整内容。".utf8)
                     }
                 }.value
 
@@ -1242,6 +1245,8 @@ final class OripackViewModel {
                             } else {
                                 payload = Data()
                             }
+                        case .extended:
+                            continue
                         }
 
                         try payload.write(to: outURL, options: [])

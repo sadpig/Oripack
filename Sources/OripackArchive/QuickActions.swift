@@ -50,13 +50,19 @@ public struct QuickActionResult: Sendable {
 /// Headless, zero-UI compression and extraction engine shared by FinderSync, CLI, Quick Actions, and OripackApp.
 public enum OripackQuickActions {
     private static let supportedArchiveExtensions = [
-        ".tar.gz", ".tar.lz4", ".tar.oriz", ".tar.oribwt", ".tgz",
-        ".oriv", ".ori", ".zip", ".tar", ".gz", ".lz4", ".oriz", ".oribwt"
+        ".tar.gz", ".tar.lz4", ".tar.oriz", ".tar.oribwt", ".tar.zst", ".tar.bz2", ".tar.xz",
+        ".tar.lz", ".tar.br", ".tar.lrz", ".tar.sz", ".tar.snappy",
+        ".tgz", ".tzst", ".tbz2", ".tbz", ".txz", ".tlz",
+        ".oriv", ".ori", ".zip", ".7z", ".tar", ".aar", ".wim", ".dmg", ".iso",
+        ".zst", ".zstd", ".gz", ".bz2", ".xz", ".lz", ".lz4", ".br", ".lrz", ".sz", ".snappy",
+        ".oriz", ".oribwt"
     ]
 
     private static let inspectableArchiveExtensions = [
-        ".tar.gz", ".tar.lz4", ".tar.oriz", ".tar.oribwt", ".tgz",
-        ".oriv", ".zip", ".ori", ".tar"
+        ".tar.gz", ".tar.lz4", ".tar.oriz", ".tar.oribwt", ".tar.zst", ".tar.bz2", ".tar.xz",
+        ".tar.lz", ".tar.br", ".tar.lrz", ".tar.sz", ".tar.snappy",
+        ".tgz", ".tzst", ".tbz2", ".tbz", ".txz", ".tlz",
+        ".oriv", ".zip", ".ori", ".7z", ".tar", ".aar", ".wim", ".iso"
     ]
 
     public static func isSupportedArchive(url: URL) -> Bool {
@@ -90,12 +96,20 @@ public enum OripackQuickActions {
             working = OripackSplitter.baseArchiveFilename(for: tempURL)
         }
         let lower = working.lowercased()
-        let compound = [".tar.gz", ".tar.lz4", ".tar.oriz", ".tar.oribwt", ".tgz"]
+        let compound = [
+            ".tar.gz", ".tar.lz4", ".tar.oriz", ".tar.oribwt", ".tar.zst", ".tar.bz2",
+            ".tar.xz", ".tar.lz", ".tar.br", ".tar.lrz", ".tar.sz", ".tar.snappy",
+            ".tgz", ".tzst", ".tbz2", ".tbz", ".txz", ".tlz"
+        ]
         for ext in compound where lower.hasSuffix(ext) {
             let stripped = String(working.dropLast(ext.count))
             return stripped.isEmpty ? working : stripped
         }
-        let single = [".oriv", ".ori", ".zip", ".tar", ".gz", ".lz4", ".oriz", ".oribwt"]
+        let single = [
+            ".oriv", ".ori", ".zip", ".7z", ".tar", ".aar", ".wim", ".dmg", ".iso",
+            ".zst", ".zstd", ".gz", ".bz2", ".xz", ".lz", ".lz4", ".br", ".lrz",
+            ".sz", ".snappy", ".oriz", ".oribwt"
+        ]
         for ext in single where lower.hasSuffix(ext) {
             let stripped = String(working.dropLast(ext.count))
             return stripped.isEmpty ? working : stripped
@@ -209,7 +223,35 @@ public enum OripackQuickActions {
             )
         }
 
-        // 3. Standard single-file archive
+        // 3. Extended Keka-parity formats (.7z, .aar, .wim, .dmg, .iso, .zst, .bz2, .xz, .lz, .br, .lrz, .sz)
+        let extBase = stripArchiveExtension(filename: archiveURL.lastPathComponent)
+        let extDest: URL
+        switch mode {
+        case .here:
+            extDest = parentDir
+        case .subfolder, .smart:
+            extDest = uniqueOutputURL(in: parentDir, baseName: extBase, extension: nil)
+        }
+        if let extOutcome = try OripackExtendedEngine.extractExtended(
+            archiveURL: archiveURL,
+            to: extDest,
+            cleanMacMetadata: cleanMacMetadata
+        ) {
+            let inSize = (try? FileManager.default.attributesOfItem(atPath: archiveURL.path)[.size] as? NSNumber)?.int64Value ?? 0
+            if postAction != .none {
+                OripackPostAction.perform(postAction, sourceURLs: [archiveURL], outputURL: extDest)
+            }
+            let elapsed = max(0.0001, Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000_000.0)
+            return QuickActionResult(
+                outputURL: extDest,
+                inputBytes: inSize,
+                outputBytes: extOutcome.extractedBytes,
+                entryCount: extOutcome.entryCount,
+                elapsedSeconds: elapsed
+            )
+        }
+
+        // 4. Standard single-file archive (.zip, .ori, .tar.*, .gz, .lz4, .oriz, .oribwt)
         let data = try Data(contentsOf: archiveURL, options: .mappedIfSafe)
         let res = try extractFromMemory(
             data: data,
@@ -510,6 +552,85 @@ public enum OripackQuickActions {
             inputBytes: rawTotal,
             outputBytes: Int64(archiveData.count),
             entryCount: inputItems.count,
+            elapsedSeconds: elapsed
+        )
+    }
+
+    /// Headless compression supporting all 17 OripackFormatKind formats (full Keka 16-format parity + ORI).
+    public static func compress(
+        urls: [URL],
+        formatKind: OripackFormatKind,
+        level: OriLevel = .balanced,
+        oriCodec: OriCodec = .oriz,
+        cleanMacMetadata: Bool = true,
+        exclusionFilter: ArchiveExclusionFilter? = nil,
+        password: String? = nil,
+        volumeSizeBytes: Int64? = nil,
+        postAction: OripackPostAction = .none
+    ) throws -> QuickActionResult {
+        guard let firstURL = urls.first else {
+            throw ArchiveError.ioError("No input paths specified")
+        }
+        let start = DispatchTime.now().uptimeNanoseconds
+        let parentDir = firstURL.deletingLastPathComponent()
+        let baseName: String = urls.count == 1
+            ? firstURL.deletingPathExtension().lastPathComponent
+            : (parentDir.lastPathComponent.isEmpty ? "Oripack_Archive" : parentDir.lastPathComponent)
+
+        let effectiveExt = (password?.isEmpty == false)
+            ? "\(formatKind.archiveExtension).\(OripackVault.fileExtension)"
+            : formatKind.archiveExtension
+        let destURL = uniqueOutputURL(in: parentDir, baseName: baseName, extension: effectiveExt)
+
+        let rawOutURL: URL
+        if let pwd = password, !pwd.isEmpty {
+            rawOutURL = FileManager.default.temporaryDirectory
+                .appendingPathComponent("oripack_enc_\(UUID().uuidString).\(formatKind.archiveExtension)")
+        } else {
+            rawOutURL = destURL
+        }
+        defer {
+            if rawOutURL != destURL {
+                try? FileManager.default.removeItem(at: rawOutURL)
+            }
+        }
+
+        let metrics = try OripackExtendedEngine.compress(
+            urls: urls,
+            format: formatKind,
+            to: rawOutURL,
+            level: level,
+            oriCodec: oriCodec,
+            cleanMacMetadata: cleanMacMetadata,
+            exclusionFilter: exclusionFilter
+        )
+
+        var finalBytes = metrics.outputBytes
+        if let pwd = password, !pwd.isEmpty {
+            let plain = try Data(contentsOf: rawOutURL, options: .mappedIfSafe)
+            let encrypted = try OripackVault.encrypt(data: plain, password: pwd)
+            try encrypted.write(to: destURL, options: [])
+            finalBytes = Int64(encrypted.count)
+        }
+
+        var finalOutputURL = destURL
+        if let volSize = volumeSizeBytes, volSize > 0, finalBytes > volSize {
+            let volumes = try OripackSplitter.split(fileURL: destURL, volumeSizeBytes: volSize, deleteOriginal: true)
+            if let firstVol = volumes.first {
+                finalOutputURL = firstVol
+            }
+        }
+
+        if postAction != .none {
+            OripackPostAction.perform(postAction, sourceURLs: urls, outputURL: finalOutputURL)
+        }
+
+        let elapsed = max(0.0001, Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000_000.0)
+        return QuickActionResult(
+            outputURL: finalOutputURL,
+            inputBytes: metrics.inputBytes,
+            outputBytes: finalBytes,
+            entryCount: metrics.entryCount,
             elapsedSeconds: elapsed
         )
     }
