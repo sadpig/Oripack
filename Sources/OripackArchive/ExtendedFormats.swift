@@ -634,7 +634,8 @@ public enum OripackExtendedEngine {
         level: OriLevel = .balanced,
         oriCodec: OriCodec = .oriz,
         cleanMacMetadata: Bool = true,
-        exclusionFilter: ArchiveExclusionFilter? = nil
+        exclusionFilter: ArchiveExclusionFilter? = nil,
+        storeOnly: Bool = false
     ) throws -> (inputBytes: Int64, outputBytes: Int64, entryCount: Int) {
         let fm = FileManager.default
         let items: [ArchiveInputItem] = try urls.flatMap { url -> [ArchiveInputItem] in
@@ -647,12 +648,12 @@ public enum OripackExtendedEngine {
 
         switch format {
         case .ori:
-            let data = try OriArchive.create(items: items, codec: oriCodec, level: level, cleanMacMetadata: cleanMacMetadata)
+            let data = try OriArchive.create(items: items, codec: storeOnly ? .lz4 : oriCodec, level: storeOnly ? .fast : level, cleanMacMetadata: cleanMacMetadata)
             try data.write(to: outputURL, options: [])
             return (inputBytes, Int64(data.count), items.count)
 
         case .zip:
-            let data = try ZipArchive.create(items: items, method: .deflate, level: level, cleanMacMetadata: cleanMacMetadata)
+            let data = try ZipArchive.create(items: items, method: storeOnly ? .store : .deflate, level: level, cleanMacMetadata: cleanMacMetadata)
             try data.write(to: outputURL, options: [])
             return (inputBytes, Int64(data.count), items.count)
 

@@ -894,8 +894,9 @@ public enum OripackVolumePreset: String, CaseIterable, Sendable, Identifiable {
         ]
         for (suffix, multiplier) in suffixes where trimmed.hasSuffix(suffix) {
             let numPart = String(trimmed.dropLast(suffix.count)).trimmingCharacters(in: .whitespaces)
-            if let val = Int64(numPart), val > 0 {
-                return val * multiplier
+            if let val = Double(numPart), val > 0 {
+                let bytes = Int64((val * Double(multiplier)).rounded())
+                return bytes > 0 ? bytes : nil
             }
         }
         if let raw = Int64(trimmed), raw > 0 {

@@ -8,13 +8,21 @@ struct FoldUnfoldView: View {
     @Environment(\.colorScheme) private var scheme
     @Bindable var vm: OripackViewModel
     @State private var isDropTargeted = false
-    @State private var showAdvancedOptions = false
+    @State private var showMoreOptions = false
+
+    private let splitQuickPresets: [(label: String, value: String)] = [
+        ("5 MB", "5 MB"),
+        ("10 MB", "10 MB"),
+        ("25 MB", "25 MB"),
+        ("100 MB", "100 MB"),
+        ("700 MB", "700 MB"),
+        ("4 GB", "4 GB")
+    ]
 
     var body: some View {
         HStack(spacing: 0) {
             // Left: Clean Drop Stage + Queue + Inline Status + Primary Action
             VStack(spacing: 0) {
-                // Stage Header: Mode Switch + Queue Actions
                 HStack(spacing: 12) {
                     Picker("Operation", selection: $vm.operation) {
                         ForEach(WorkbenchOperation.allCases) { op in
@@ -55,7 +63,6 @@ struct FoldUnfoldView: View {
                 .padding(.top, 18)
                 .padding(.bottom, 14)
 
-                // Centerpiece: Empty Drop Zone OR Compact Drop Bar + File List
                 if vm.queuedItems.isEmpty {
                     emptyDropZone
                         .padding(.horizontal, 22)
@@ -71,12 +78,10 @@ struct FoldUnfoldView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
 
-                // Inline Progress / Last Run Result (strictly hidden when idle with no result)
                 if vm.isProcessing || !vm.statusMessage.isEmpty {
                     inlineStatusBar
                 }
 
-                // Bottom Action Bar
                 HStack(spacing: 12) {
                     Text(bottomSummaryText)
                         .font(.system(size: 13))
@@ -95,12 +100,12 @@ struct FoldUnfoldView: View {
                             .padding(.horizontal, 20)
                             .padding(.vertical, 8)
                             .background(
-                                OripackColors.accent(scheme).opacity(vm.isProcessing ? 0.6 : 1.0),
+                                OripackColors.accent(scheme).opacity(isPrimaryActionDisabled ? 0.45 : 1.0),
                                 in: RoundedRectangle(cornerRadius: 8)
                             )
                     }
                     .buttonStyle(.plain)
-                    .disabled(vm.isProcessing)
+                    .disabled(isPrimaryActionDisabled)
                 }
                 .padding(.horizontal, 22)
                 .padding(.vertical, 14)
@@ -112,176 +117,18 @@ struct FoldUnfoldView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(OripackColors.canvas(scheme))
 
-            // Right: Focused Settings Inspector
+            // Right: Keka-inspired Practical Settings Inspector
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 18) {
                     if vm.operation == .fold {
-                        // 1. Format (18 formats)
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(vm.t("压缩格式", "Format"))
-                                .font(.system(size: 13, weight: .medium))
-                                .foregroundStyle(.secondary)
-
-                            formatPickerMenu
-
-                            if vm.selectedFormatKind == .ori {
-                                Picker("Codec", selection: $vm.selectedCodec) {
-                                    Text("LZ4").tag(OriCodec.lz4)
-                                    Text("Deflate").tag(OriCodec.deflate)
-                                    Text("OriZ").tag(OriCodec.oriz)
-                                    Text("OriBWT").tag(OriCodec.oribwt)
-                                }
-                                .pickerStyle(.segmented)
-                                .labelsHidden()
-                                .onChange(of: vm.selectedCodec) { _, _ in vm.updateIdleTelemetry() }
-                            }
-                        }
-
-                        // 2. Compression Level
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(vm.t("压缩强度", "Compression level"))
-                                .font(.system(size: 13, weight: .medium))
-                                .foregroundStyle(.secondary)
-
-                            Picker("Level", selection: $vm.selectedLevel) {
-                                ForEach(OriLevel.allCases, id: \.self) { level in
-                                    Text(level.localizedName(vm.language)).tag(level)
-                                }
-                            }
-                            .pickerStyle(.segmented)
-                            .labelsHidden()
-                        }
-                    }
-
-                    // 3. Password
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(vm.t("密码保护", "Password"))
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(.secondary)
-
-                        HStack(spacing: 6) {
-                            Group {
-                                if vm.showVaultPassword {
-                                    TextField(
-                                        vm.operation == .fold
-                                            ? vm.t("留空则不加密", "Optional password")
-                                            : vm.t("若为加密包请输入密码", "Password if encrypted"),
-                                        text: $vm.vaultPassword
-                                    )
-                                } else {
-                                    SecureField(
-                                        vm.operation == .fold
-                                            ? vm.t("留空则不加密", "Optional password")
-                                            : vm.t("若为加密包请输入密码", "Password if encrypted"),
-                                        text: $vm.vaultPassword
-                                    )
-                                }
-                            }
-                            .textFieldStyle(.roundedBorder)
-                            .font(.system(size: 13))
-                            .onChange(of: vm.vaultPassword) { _, _ in vm.updateIdleTelemetry() }
-
-                            Button {
-                                vm.showVaultPassword.toggle()
-                            } label: {
-                                Image(systemName: vm.showVaultPassword ? "eye.slash" : "eye")
-                                    .font(.system(size: 13))
-                                    .foregroundStyle(.secondary)
-                                    .frame(width: 24, height: 24)
-                            }
-                            .buttonStyle(.plain)
-                        }
-
-                        if vm.isEncryptionEnabled && vm.operation == .fold {
-                            Text(vm.t("将以 AES-256-GCM 加密封装为 .\(vm.effectiveExtension)",
-                                      "Encrypts with AES-256-GCM as .\(vm.effectiveExtension)"))
-                                .font(.system(size: 13))
-                                .foregroundStyle(OripackColors.accent(scheme))
-                        }
-                    }
-
-                    // 4. After completion
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(vm.t("完成后", "After completion"))
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(.secondary)
-
-                        Picker("PostAction", selection: $vm.postAction) {
-                            ForEach(vm.availablePostActions) { action in
-                                Text(action.title(vm.language)).tag(action)
-                            }
-                        }
-                        .labelsHidden()
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-
-                    Rectangle()
-                        .fill(OripackColors.subtleSeam(scheme))
-                        .frame(height: 1)
-
-                    // 5. Progressive Disclosure: Advanced Options (collapsed by default)
-                    DisclosureGroup(isExpanded: $showAdvancedOptions) {
-                        VStack(alignment: .leading, spacing: 14) {
-                            if vm.operation == .fold {
-                                HStack {
-                                    Text(vm.t("分卷大小", "Split volume"))
-                                        .font(.system(size: 13))
-                                    Spacer()
-                                    Picker("Volume", selection: $vm.volumePreset) {
-                                        ForEach(OripackVolumePreset.allCases) { preset in
-                                            Text(preset.title(vm.language)).tag(preset)
-                                        }
-                                    }
-                                    .labelsHidden()
-                                    .frame(width: 112)
-                                }
-
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text(vm.t("自动排除", "Exclude"))
-                                        .font(.system(size: 13, weight: .medium))
-                                        .foregroundStyle(.secondary)
-
-                                    Toggle(vm.t("Mac 隐藏文件 (.DS_Store)", "Mac metadata (.DS_Store)"), isOn: $vm.excludeMacMetadata)
-                                        .font(.system(size: 13))
-                                        .onChange(of: vm.excludeMacMetadata) { _, _ in vm.updateIdleTelemetry() }
-
-                                    Toggle(vm.t("版本控制 (.git, .svn)", "VCS (.git, .svn)"), isOn: $vm.excludeVCS)
-                                        .font(.system(size: 13))
-                                        .onChange(of: vm.excludeVCS) { _, _ in vm.updateIdleTelemetry() }
-
-                                    Toggle(vm.t("构建产物 (node_modules)", "Build outputs (node_modules)"), isOn: $vm.excludeBuildArtifacts)
-                                        .font(.system(size: 13))
-                                        .onChange(of: vm.excludeBuildArtifacts) { _, _ in vm.updateIdleTelemetry() }
-                                }
-                            }
-
-                            HStack {
-                                Text(vm.t("文件名编码", "Filename encoding"))
-                                    .font(.system(size: 13))
-                                Spacer()
-                                Picker("Encoding", selection: $vm.filenameEncoding) {
-                                    Text(vm.t("自动识别", "Auto")).tag(ZipFilenameEncoding.auto)
-                                    Text("UTF-8").tag(ZipFilenameEncoding.utf8)
-                                    Text("GBK").tag(ZipFilenameEncoding.gbk)
-                                    Text("Shift-JIS").tag(ZipFilenameEncoding.shiftJIS)
-                                }
-                                .labelsHidden()
-                                .frame(width: 112)
-                            }
-
-                            Toggle(vm.t("多核并行加速", "Multi-core parallel"), isOn: $vm.useMultiCore)
-                                .font(.system(size: 13))
-                        }
-                        .padding(.top, 12)
-                    } label: {
-                        Text(vm.t("高级选项", "Advanced options"))
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(.secondary)
+                        compressInspector
+                    } else {
+                        extractInspector
                     }
                 }
                 .padding(20)
             }
-            .frame(width: 296)
+            .frame(width: 318)
             .background(OripackColors.surface(scheme))
             .overlay(alignment: .leading) {
                 Rectangle().fill(OripackColors.seam(scheme)).frame(width: 1)
@@ -289,7 +136,367 @@ struct FoldUnfoldView: View {
         }
     }
 
-    // MARK: - Subviews
+    private var isPrimaryActionDisabled: Bool {
+        if vm.isProcessing { return true }
+        if vm.operation == .fold {
+            if vm.isSplitSizeInvalid { return true }
+            if vm.isPasswordMismatch { return true }
+        }
+        return false
+    }
+
+    // MARK: - Compress Inspector (Keka-inspired)
+
+    private var compressInspector: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            // 1. Format Menu (18 formats)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(vm.t("压缩格式", "Format"))
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.secondary)
+
+                formatPickerMenu
+
+                if vm.selectedFormatKind == .ori {
+                    Picker("Codec", selection: $vm.selectedCodec) {
+                        Text("LZ4").tag(OriCodec.lz4)
+                        Text("Deflate").tag(OriCodec.deflate)
+                        Text("OriZ").tag(OriCodec.oriz)
+                        Text("OriBWT").tag(OriCodec.oribwt)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .onChange(of: vm.selectedCodec) { _, _ in vm.updateIdleTelemetry() }
+                }
+            }
+
+            // 2. Compression Method Slider (Store / Fast / Normal / Slowest)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 4) {
+                    Text(vm.t("压缩方式：", "Method:"))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.secondary)
+                    Text(vm.compressionMethodLabel)
+                        .font(.system(size: 13, weight: .semibold))
+                }
+
+                Slider(value: $vm.compressionMethodStep, in: 0...3, step: 1)
+                    .tint(OripackColors.accent(scheme))
+
+                HStack {
+                    Text(vm.t("存储", "Store"))
+                    Spacer()
+                    Text(vm.t("快速", "Fast"))
+                    Spacer()
+                    Text(vm.t("正常", "Normal"))
+                    Spacer()
+                    Text(vm.t("慢速", "Slowest"))
+                }
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+            }
+
+            Rectangle()
+                .fill(OripackColors.subtleSeam(scheme))
+                .frame(height: 1)
+
+            // 3. Flexible Split Volume (Free-text + Quick Preset Dropdown)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Text(vm.t("分卷：", "Split:"))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, alignment: .leading)
+
+                    HStack(spacing: 0) {
+                        TextField(vm.t("例如：5 MB", "e.g. 5 MB"), text: $vm.splitSizeText)
+                            .textFieldStyle(.plain)
+                            .font(.system(size: 13))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 5)
+                            .onChange(of: vm.splitSizeText) { _, newVal in
+                                if newVal.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                    vm.volumePreset = .none
+                                }
+                            }
+
+                        Menu {
+                            Button(vm.t("不分卷", "Single file")) {
+                                vm.splitSizeText = ""
+                                vm.volumePreset = .none
+                            }
+                            Divider()
+                            ForEach(splitQuickPresets, id: \.value) { preset in
+                                Button(preset.label) {
+                                    vm.splitSizeText = preset.value
+                                }
+                            }
+                        } label: {
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(.secondary)
+                                .frame(width: 26, height: 26)
+                                .contentShape(Rectangle())
+                        }
+                        .menuStyle(.borderlessButton)
+                        .fixedSize()
+                    }
+                    .background(OripackColors.canvas(scheme), in: RoundedRectangle(cornerRadius: 6))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6)
+                            .strokeBorder(
+                                vm.isSplitSizeInvalid ? OripackColors.danger(scheme) : OripackColors.seam(scheme),
+                                lineWidth: 1
+                            )
+                    )
+                }
+
+                if vm.isSplitSizeInvalid {
+                    Text(vm.t("格式无效，请输入如 5 MB、100 MB、1.5 GB", "Invalid size, e.g. 5 MB, 100 MB, 1.5 GB"))
+                        .font(.system(size: 13))
+                        .foregroundStyle(OripackColors.danger(scheme))
+                        .padding(.leading, 52)
+                } else if let bytes = vm.resolvedSplitVolumeBytes {
+                    Text(vm.t("每卷上限 \(OripackFormat.bytes(bytes))", "Max \(OripackFormat.bytes(bytes)) per volume"))
+                        .font(.system(size: 13))
+                        .foregroundStyle(.secondary)
+                        .padding(.leading, 52)
+                }
+            }
+
+            // 4. Password + Repeat Confirmation + AES-256 Toggle
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Text(vm.t("密码：", "Pass:"))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, alignment: .leading)
+
+                    Group {
+                        if vm.showVaultPassword {
+                            TextField(vm.t("可选", "Optional"), text: $vm.vaultPassword)
+                        } else {
+                            SecureField(vm.t("可选", "Optional"), text: $vm.vaultPassword)
+                        }
+                    }
+                    .textFieldStyle(.roundedBorder)
+                    .font(.system(size: 13))
+                    .onChange(of: vm.vaultPassword) { _, newVal in
+                        if newVal.isEmpty {
+                            vm.vaultPasswordConfirm = ""
+                        }
+                        vm.updateIdleTelemetry()
+                    }
+
+                    passwordLockIcon
+
+                    Button {
+                        vm.showVaultPassword.toggle()
+                    } label: {
+                        Image(systemName: vm.showVaultPassword ? "eye.slash" : "eye")
+                            .font(.system(size: 13))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 22, height: 22)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                HStack(spacing: 8) {
+                    Text(vm.t("重复：", "Repeat:"))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, alignment: .leading)
+
+                    Group {
+                        if vm.showVaultPassword {
+                            TextField(vm.t("再次输入密码", "Confirm password"), text: $vm.vaultPasswordConfirm)
+                        } else {
+                            SecureField(vm.t("再次输入密码", "Confirm password"), text: $vm.vaultPasswordConfirm)
+                        }
+                    }
+                    .textFieldStyle(.roundedBorder)
+                    .font(.system(size: 13))
+                    .disabled(vm.vaultPassword.isEmpty)
+                    .opacity(vm.vaultPassword.isEmpty ? 0.55 : 1.0)
+                }
+
+                if vm.isPasswordMismatch {
+                    Text(vm.t("两次输入的密码不一致", "Passwords do not match"))
+                        .font(.system(size: 13))
+                        .foregroundStyle(OripackColors.danger(scheme))
+                        .padding(.leading, 52)
+                }
+
+                Toggle(vm.t("使用 AES-256 加密 (.oriv)", "Use AES-256 encryption (.oriv)"), isOn: $vm.useAES256Encryption)
+                    .font(.system(size: 13))
+                    .disabled(vm.vaultPassword.isEmpty)
+                    .opacity(vm.vaultPassword.isEmpty ? 0.5 : 1.0)
+                    .padding(.leading, 52)
+                    .onChange(of: vm.useAES256Encryption) { _, _ in vm.updateIdleTelemetry() }
+            }
+
+            Rectangle()
+                .fill(OripackColors.subtleSeam(scheme))
+                .frame(height: 1)
+
+            // 5. Keka-style 4 Essential Checkboxes
+            VStack(alignment: .leading, spacing: 10) {
+                Toggle(vm.t("排除 Mac 资源文件", "Exclude Mac resource forks"), isOn: $vm.excludeMacMetadata)
+                    .font(.system(size: 13))
+                    .onChange(of: vm.excludeMacMetadata) { _, _ in vm.updateIdleTelemetry() }
+
+                Toggle(vm.t("验证压缩完整性", "Verify archive integrity"), isOn: $vm.verifyAfterCompress)
+                    .font(.system(size: 13))
+
+                Toggle(vm.t("压缩完成后删除源文件", "Move source files to Trash"), isOn: $vm.deleteSourceAfterCompress)
+                    .font(.system(size: 13))
+
+                Toggle(vm.t("分别压缩每个文件", "Archive each item individually"), isOn: $vm.compressIndividually)
+                    .font(.system(size: 13))
+            }
+
+            Rectangle()
+                .fill(OripackColors.subtleSeam(scheme))
+                .frame(height: 1)
+
+            // 6. Collapsible More Options
+            DisclosureGroup(isExpanded: $showMoreOptions) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Toggle(vm.t("排除版本控制 (.git, .svn)", "Exclude VCS (.git, .svn)"), isOn: $vm.excludeVCS)
+                        .font(.system(size: 13))
+                        .onChange(of: vm.excludeVCS) { _, _ in vm.updateIdleTelemetry() }
+
+                    Toggle(vm.t("排除构建产物 (node_modules)", "Exclude build outputs"), isOn: $vm.excludeBuildArtifacts)
+                        .font(.system(size: 13))
+                        .onChange(of: vm.excludeBuildArtifacts) { _, _ in vm.updateIdleTelemetry() }
+
+                    HStack {
+                        Text(vm.t("文件名编码", "Encoding"))
+                            .font(.system(size: 13))
+                        Spacer()
+                        Picker("Encoding", selection: $vm.filenameEncoding) {
+                            Text(vm.t("自动识别", "Auto")).tag(ZipFilenameEncoding.auto)
+                            Text("UTF-8").tag(ZipFilenameEncoding.utf8)
+                            Text("GBK").tag(ZipFilenameEncoding.gbk)
+                            Text("Shift-JIS").tag(ZipFilenameEncoding.shiftJIS)
+                        }
+                        .labelsHidden()
+                        .frame(width: 112)
+                    }
+
+                    Toggle(vm.t("多核并行加速", "Multi-core parallel"), isOn: $vm.useMultiCore)
+                        .font(.system(size: 13))
+                }
+                .padding(.top, 10)
+            } label: {
+                Text(vm.t("更多选项", "More options"))
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    // MARK: - Extract Inspector
+
+    private var extractInspector: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(vm.t("解压密码", "Password"))
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.secondary)
+
+                HStack(spacing: 6) {
+                    Group {
+                        if vm.showVaultPassword {
+                            TextField(vm.t("加密包请输入密码", "Password if encrypted"), text: $vm.vaultPassword)
+                        } else {
+                            SecureField(vm.t("加密包请输入密码", "Password if encrypted"), text: $vm.vaultPassword)
+                        }
+                    }
+                    .textFieldStyle(.roundedBorder)
+                    .font(.system(size: 13))
+
+                    Button {
+                        vm.showVaultPassword.toggle()
+                    } label: {
+                        Image(systemName: vm.showVaultPassword ? "eye.slash" : "eye")
+                            .font(.system(size: 13))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 24, height: 24)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text(vm.t("完成后", "After extraction"))
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.secondary)
+
+                Picker("PostAction", selection: $vm.postAction) {
+                    ForEach(vm.availablePostActions) { action in
+                        Text(action.title(vm.language)).tag(action)
+                    }
+                }
+                .labelsHidden()
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            Rectangle()
+                .fill(OripackColors.subtleSeam(scheme))
+                .frame(height: 1)
+
+            VStack(alignment: .leading, spacing: 10) {
+                Toggle(vm.t("排除 Mac 资源文件", "Exclude Mac resource forks"), isOn: $vm.excludeMacMetadata)
+                    .font(.system(size: 13))
+
+                HStack {
+                    Text(vm.t("文件名编码", "Filename encoding"))
+                        .font(.system(size: 13))
+                    Spacer()
+                    Picker("Encoding", selection: $vm.filenameEncoding) {
+                        Text(vm.t("自动识别", "Auto")).tag(ZipFilenameEncoding.auto)
+                        Text("UTF-8").tag(ZipFilenameEncoding.utf8)
+                        Text("GBK").tag(ZipFilenameEncoding.gbk)
+                        Text("Shift-JIS").tag(ZipFilenameEncoding.shiftJIS)
+                    }
+                    .labelsHidden()
+                    .frame(width: 112)
+                }
+
+                Toggle(vm.t("多核并行加速", "Multi-core parallel"), isOn: $vm.useMultiCore)
+                    .font(.system(size: 13))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var passwordLockIcon: some View {
+        if vm.vaultPassword.isEmpty {
+            Image(systemName: "lock.open")
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+                .frame(width: 18)
+        } else if vm.isPasswordConfirmed {
+            Image(systemName: "lock.fill")
+                .font(.system(size: 13))
+                .foregroundStyle(OripackColors.positive(scheme))
+                .frame(width: 18)
+        } else if vm.isPasswordMismatch {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 13))
+                .foregroundStyle(OripackColors.danger(scheme))
+                .frame(width: 18)
+        } else {
+            Image(systemName: "lock")
+                .font(.system(size: 13))
+                .foregroundStyle(OripackColors.warning(scheme))
+                .frame(width: 18)
+        }
+    }
+
+    // MARK: - Left Stage Subviews
 
     private var emptyDropZone: some View {
         VStack(spacing: 14) {
@@ -522,6 +729,10 @@ struct FoldUnfoldView: View {
         }
         let sizeText = OripackFormat.bytes(vm.totalQueuedBytes)
         if vm.operation == .fold {
+            if vm.compressIndividually && active.count > 1 {
+                return vm.t("共 \(active.count) 项 · \(sizeText) → 分别打包为 .\(vm.effectiveExtension)",
+                            "\(active.count) items · \(sizeText) → individual .\(vm.effectiveExtension)")
+            }
             return vm.t("共 \(active.count) 项 · \(sizeText) → .\(vm.effectiveExtension)",
                         "\(active.count) items · \(sizeText) → .\(vm.effectiveExtension)")
         } else {

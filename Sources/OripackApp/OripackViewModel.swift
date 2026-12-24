@@ -146,10 +146,17 @@ final class OripackViewModel {
     var filenameEncoding: ZipFilenameEncoding = .auto
 
     // v2.0 Security, Split Volume, Exclusion Filters & Post-Actions
+    var compressionMethodStep: Double = 2 // 0: Store, 1: Fast, 2: Normal, 3: Maximum
     var vaultPassword: String = ""
+    var vaultPasswordConfirm: String = ""
     var showVaultPassword: Bool = false
+    var useAES256Encryption: Bool = true
+    var splitSizeText: String = ""
     var volumePreset: OripackVolumePreset = .none
     var excludeMacMetadata: Bool = true
+    var verifyAfterCompress: Bool = false
+    var deleteSourceAfterCompress: Bool = false
+    var compressIndividually: Bool = false
     var excludeVCS: Bool = false
     var excludeBuildArtifacts: Bool = false
     var postAction: OripackPostAction = .revealInFinder
@@ -302,8 +309,55 @@ final class OripackViewModel {
         activeQueuedItems.reduce(0) { $0 + max(0, $1.byteSize) }
     }
 
+    var isStoreOnly: Bool {
+        Int(compressionMethodStep.rounded()) == 0
+    }
+
+    var effectiveCompressionLevel: OriLevel {
+        switch Int(compressionMethodStep.rounded()) {
+        case 0, 1: return .fast
+        case 3: return .max
+        default: return .balanced
+        }
+    }
+
+    var compressionMethodLabel: String {
+        switch Int(compressionMethodStep.rounded()) {
+        case 0: return t("存储", "Store")
+        case 1: return t("快速", "Fast")
+        case 3: return t("慢速（极限）", "Slowest (Max)")
+        default: return t("正常", "Normal")
+        }
+    }
+
+    var resolvedSplitVolumeBytes: Int64? {
+        let trimmed = splitSizeText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty {
+            return OripackVolumePreset.parseByteSize(trimmed)
+        }
+        return volumePreset.byteSize
+    }
+
+    var isSplitSizeInvalid: Bool {
+        let trimmed = splitSizeText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        return OripackVolumePreset.parseByteSize(trimmed) == nil
+    }
+
     var isEncryptionEnabled: Bool {
-        !vaultPassword.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !vaultPassword.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && useAES256Encryption
+    }
+
+    var isPasswordMismatch: Bool {
+        let p1 = vaultPassword.trimmingCharacters(in: .whitespacesAndNewlines)
+        let p2 = vaultPasswordConfirm.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !p1.isEmpty && !p2.isEmpty && p1 != p2
+    }
+
+    var isPasswordConfirmed: Bool {
+        let p1 = vaultPassword.trimmingCharacters(in: .whitespacesAndNewlines)
+        let p2 = vaultPasswordConfirm.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !p1.isEmpty && p1 == p2
     }
 
     var availablePostActions: [OripackPostAction] {
@@ -526,81 +580,183 @@ final class OripackViewModel {
             return
         }
 
-        if selectedPreset == .privateVault && !isEncryptionEnabled {
-            statusMessage = t("加密私密包需要填写 AES-256 密码，请在右侧输入密码。",
-                              "Private Vault requires an AES-256 password. Enter a password in the inspector.")
+        let password = vaultPassword.trimmingCharacters(in: .whitespacesAndNewlines)
+        let confirm = vaultPasswordConfirm.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !password.isEmpty && useAES256Encryption && password != confirm {
+            lastRunSucceeded = false
+            statusMessage = t("两次输入的密码不一致，请核对后再压缩。",
+                              "Passwords do not match. Please confirm your password.")
+            metricsMessage = ""
             return
         }
 
-        let defaultBase = itemsToFold.count == 1
-            ? itemsToFold[0].url.deletingPathExtension().lastPathComponent
-            : "Oripack_Archive"
-        let savePanel = NSSavePanel()
-        savePanel.nameFieldStringValue = "\(defaultBase).\(effectiveExtension)"
-        savePanel.prompt = t("折匣打包", "Fold")
-        guard savePanel.runModal() == .OK, let destURL = savePanel.url else { return }
+        if isSplitSizeInvalid {
+            lastRunSucceeded = false
+            statusMessage = t("分卷大小格式无效，例如请输入 5 MB、100 MB 或 1.5 GB。",
+                              "Invalid split size. Try e.g. 5 MB, 100 MB, or 1.5 GB.")
+            metricsMessage = ""
+            return
+        }
 
-        let urls = itemsToFold.map(\.url)
+        let effectivePassword = useAES256Encryption ? password : ""
         let formatKind = selectedFormatKind
         let codec = selectedCodec
-        let level = selectedLevel
+        let level = effectiveCompressionLevel
+        let storeOnly = isStoreOnly
         let filter = activeExclusionFilter
-        let password = vaultPassword.trimmingCharacters(in: .whitespacesAndNewlines)
-        let volPreset = volumePreset
-        let post = postAction
+        let splitBytes = resolvedSplitVolumeBytes
+        let shouldVerify = verifyAfterCompress
+        let shouldDeleteSource = deleteSourceAfterCompress
+        let post: OripackPostAction = shouldDeleteSource ? .moveSourceToTrash : postAction
+        let individual = compressIndividually && itemsToFold.count > 1
+
+        let destURL: URL
+        if individual {
+            let folderPanel = NSOpenPanel()
+            folderPanel.canChooseDirectories = true
+            folderPanel.canChooseFiles = false
+            folderPanel.canCreateDirectories = true
+            folderPanel.prompt = t("保存到此文件夹", "Save Here")
+            guard folderPanel.runModal() == .OK, let dirURL = folderPanel.url else { return }
+            destURL = dirURL
+        } else {
+            let defaultBase = itemsToFold.count == 1
+                ? itemsToFold[0].url.deletingPathExtension().lastPathComponent
+                : "Oripack_Archive"
+            let savePanel = NSSavePanel()
+            savePanel.nameFieldStringValue = "\(defaultBase).\(effectiveExtension)"
+            savePanel.prompt = t("压缩保存", "Compress")
+            guard savePanel.runModal() == .OK, let chosen = savePanel.url else { return }
+            destURL = chosen
+        }
+
+        let urls = itemsToFold.map(\.url)
+        let ext = effectiveExtension
 
         isProcessing = true
         lastRunSucceeded = nil
         progressValue = 0.18
-        statusMessage = t("正在压缩为 \(formatKind.displayName)…", "Compressing as \(formatKind.displayName)...")
+        statusMessage = individual
+            ? t("正在分别压缩 \(urls.count) 个项目为 \(formatKind.displayName)…", "Compressing \(urls.count) items individually as \(formatKind.displayName)...")
+            : t("正在压缩为 \(formatKind.displayName)…", "Compressing as \(formatKind.displayName)...")
         metricsMessage = ""
 
         Task {
             do {
-                let result = try await Task.detached(priority: .userInitiated) { () -> (rawBytes: Int, packedBytes: Int, elapsed: Double, entryCount: Int, finalURL: URL, volumeCount: Int) in
+                let result = try await Task.detached(priority: .userInitiated) { () -> (rawBytes: Int, packedBytes: Int, elapsed: Double, entryCount: Int, finalURL: URL, volumeCount: Int, archiveCount: Int, verified: Bool) in
                     let start = DispatchTime.now().uptimeNanoseconds
                     let stripMac = filter.presets.contains(.macMetadata)
-                    let writeURL = password.isEmpty
-                        ? destURL
-                        : FileManager.default.temporaryDirectory.appendingPathComponent("oripack_ui_\(UUID().uuidString).\(formatKind.archiveExtension)")
-                    defer {
-                        if writeURL != destURL {
-                            try? FileManager.default.removeItem(at: writeURL)
+
+                    func packBatch(_ batchURLs: [URL], targetURL: URL) throws -> (inBytes: Int, outBytes: Int, entries: Int, finalOut: URL, volumes: Int, verifiedOK: Bool) {
+                        let writeURL = effectivePassword.isEmpty
+                            ? targetURL
+                            : FileManager.default.temporaryDirectory.appendingPathComponent("oripack_ui_\(UUID().uuidString).\(formatKind.archiveExtension)")
+                        defer {
+                            if writeURL != targetURL {
+                                try? FileManager.default.removeItem(at: writeURL)
+                            }
                         }
-                    }
 
-                    let metrics = try OripackExtendedEngine.compress(
-                        urls: urls,
-                        format: formatKind,
-                        to: writeURL,
-                        level: level,
-                        oriCodec: codec == .gzip ? .deflate : codec,
-                        cleanMacMetadata: stripMac,
-                        exclusionFilter: filter
-                    )
+                        let metrics = try OripackExtendedEngine.compress(
+                            urls: batchURLs,
+                            format: formatKind,
+                            to: writeURL,
+                            level: level,
+                            oriCodec: codec == .gzip ? .deflate : codec,
+                            cleanMacMetadata: stripMac,
+                            exclusionFilter: filter,
+                            storeOnly: storeOnly
+                        )
 
-                    var finalPackedBytes = Int(metrics.outputBytes)
-                    if !password.isEmpty {
-                        let plain = try Data(contentsOf: writeURL, options: .mappedIfSafe)
-                        let encrypted = try OripackVault.encrypt(data: plain, password: password)
-                        try encrypted.write(to: destURL, options: [])
-                        finalPackedBytes = encrypted.count
-                    }
-
-                    var finalOutputURL = destURL
-                    var volumeCount = 1
-                    if volPreset != .none {
-                        let parts = try OripackSplitter.split(fileURL: destURL, preset: volPreset, deleteOriginal: true)
-                        volumeCount = parts.count
-                        if let firstPart = parts.first {
-                            finalOutputURL = firstPart
+                        var finalPackedBytes = Int(metrics.outputBytes)
+                        if !effectivePassword.isEmpty {
+                            let plain = try Data(contentsOf: writeURL, options: .mappedIfSafe)
+                            let encrypted = try OripackVault.encrypt(data: plain, password: effectivePassword)
+                            try encrypted.write(to: targetURL, options: [])
+                            finalPackedBytes = encrypted.count
                         }
+
+                        var finalOutputURL = targetURL
+                        var volumeCount = 1
+                        if let maxBytes = splitBytes, maxBytes > 0 {
+                            let parts = try OripackSplitter.split(fileURL: targetURL, volumeSizeBytes: maxBytes, deleteOriginal: true)
+                            volumeCount = parts.count
+                            if let firstPart = parts.first {
+                                finalOutputURL = firstPart
+                            }
+                        }
+
+                        var verifiedOK = false
+                        if shouldVerify {
+                            if !effectivePassword.isEmpty {
+                                let rawArchiveData: Data
+                                let innerName: String
+                                if OripackSplitter.isSplitVolume(url: finalOutputURL) {
+                                    let joined = try OripackSplitter.joinToData(volumeURL: finalOutputURL)
+                                    rawArchiveData = joined.data
+                                    innerName = joined.baseFilename
+                                } else {
+                                    rawArchiveData = try Data(contentsOf: finalOutputURL, options: .mappedIfSafe)
+                                    innerName = finalOutputURL.lastPathComponent
+                                }
+                                let decrypted = try OripackVault.decrypt(data: rawArchiveData, password: effectivePassword)
+                                let plainName = innerName.lowercased().hasSuffix(".\(OripackVault.fileExtension)")
+                                    ? String(innerName.dropLast(OripackVault.fileExtension.count + 1))
+                                    : innerName
+                                if formatKind == .zip || formatKind == .ori || formatKind == .tar || formatKind == .gzip || formatKind == .lz4 {
+                                    let report = try OripackVerifier.verify(data: decrypted, filename: plainName)
+                                    guard report.isValid else {
+                                        throw ArchiveError.corruptedData("Integrity verification failed (\(report.failedEntries.count) entries)")
+                                    }
+                                }
+                                verifiedOK = true
+                            } else if formatKind == .zip || formatKind == .ori || formatKind == .tar || formatKind == .gzip || formatKind == .lz4 {
+                                let report = try OripackVerifier.verify(url: finalOutputURL)
+                                guard report.isValid else {
+                                    throw ArchiveError.corruptedData("Integrity verification failed (\(report.failedEntries.count) entries)")
+                                }
+                                verifiedOK = true
+                            } else {
+                                // Extended formats: verify non-empty readable output
+                                let attrs = try FileManager.default.attributesOfItem(atPath: finalOutputURL.path)
+                                let sz = (attrs[.size] as? NSNumber)?.int64Value ?? 0
+                                guard sz > 0 else {
+                                    throw ArchiveError.corruptedData("Generated archive is empty")
+                                }
+                                verifiedOK = true
+                            }
+                        }
+
+                        return (Int(metrics.inputBytes), finalPackedBytes, metrics.entryCount, finalOutputURL, volumeCount, verifiedOK)
                     }
 
-                    OripackPostAction.perform(post, sourceURLs: urls, outputURL: finalOutputURL)
-
-                    let elapsed = max(0.0001, Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000_000.0)
-                    return (Int(metrics.inputBytes), finalPackedBytes, elapsed, metrics.entryCount, finalOutputURL, volumeCount)
+                    if individual {
+                        var totalRaw = 0
+                        var totalPacked = 0
+                        var totalEntries = 0
+                        var totalVolumes = 0
+                        var lastOut = destURL
+                        var allVerified = shouldVerify
+                        for u in urls {
+                            let base = u.hasDirectoryPath ? u.lastPathComponent : u.deletingPathExtension().lastPathComponent
+                            let target = OripackQuickActions.uniqueOutputURL(in: destURL, baseName: base.isEmpty ? "Archive" : base, extension: ext)
+                            let r = try packBatch([u], targetURL: target)
+                            totalRaw += r.inBytes
+                            totalPacked += r.outBytes
+                            totalEntries += r.entries
+                            totalVolumes += r.volumes
+                            lastOut = r.finalOut
+                            allVerified = allVerified && r.verifiedOK
+                        }
+                        OripackPostAction.perform(post, sourceURLs: urls, outputURL: lastOut)
+                        let elapsed = max(0.0001, Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000_000.0)
+                        return (totalRaw, totalPacked, elapsed, totalEntries, destURL, totalVolumes, urls.count, allVerified)
+                    } else {
+                        let r = try packBatch(urls, targetURL: destURL)
+                        OripackPostAction.perform(post, sourceURLs: urls, outputURL: r.finalOut)
+                        let elapsed = max(0.0001, Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000_000.0)
+                        return (r.inBytes, r.outBytes, elapsed, r.entries, r.finalOut, r.volumes, 1, r.verifiedOK)
+                    }
                 }.value
 
                 let mbps = (Double(max(1, result.rawBytes)) / (1024.0 * 1024.0)) / result.elapsed
@@ -612,19 +768,24 @@ final class OripackViewModel {
                                       "\(OripackFormat.bytes(result.packedBytes)) (\(String(format: "%.1f%%", savedPct)) saved)")
                 lastInputSummary = t("原始 \(OripackFormat.bytes(result.rawBytes)) · 共 \(result.entryCount) 项",
                                      "From \(OripackFormat.bytes(result.rawBytes)) across \(result.entryCount) entries")
-                lastIntegrityStatus = !password.isEmpty
+                lastIntegrityStatus = !effectivePassword.isEmpty
                     ? "AES-256-GCM + XXH64"
                     : (formatKind == .zip ? t("CRC32 校验通过", "CRC32 verified") : t("\(formatKind.displayName) 校验通过", "\(formatKind.displayName) verified"))
-                pushWaveform(normalized: min(0.98, max(0.25, mbps / 2500.0)))
 
                 let volSuffix = result.volumeCount > 1
                     ? t("（共 \(result.volumeCount) 个分卷）", " (\(result.volumeCount) volumes)")
                     : ""
+                let verifySuffix = result.verified ? t(" · 已校验", " · Verified") : ""
 
                 progressValue = 1.0
                 lastRunSucceeded = true
-                statusMessage = t("已完成：\(result.finalURL.lastPathComponent)\(volSuffix)",
-                                  "Done: \(result.finalURL.lastPathComponent)\(volSuffix)")
+                if result.archiveCount > 1 {
+                    statusMessage = t("已完成：生成 \(result.archiveCount) 个压缩包\(verifySuffix)",
+                                      "Done: created \(result.archiveCount) archives\(verifySuffix)")
+                } else {
+                    statusMessage = t("已完成：\(result.finalURL.lastPathComponent)\(volSuffix)\(verifySuffix)",
+                                      "Done: \(result.finalURL.lastPathComponent)\(volSuffix)\(verifySuffix)")
+                }
                 metricsMessage = t("节省 \(String(format: "%.1f%%", savedPct)) · \(OripackFormat.bytes(result.packedBytes)) · \(OripackFormat.speed(mbps)) · \(OripackFormat.duration(result.elapsed))",
                                    "\(String(format: "%.1f%%", savedPct)) saved · \(OripackFormat.bytes(result.packedBytes)) · \(OripackFormat.speed(mbps)) · \(OripackFormat.duration(result.elapsed))")
                 onRecentSummaryUpdated?(t("最近压缩：\(result.finalURL.lastPathComponent) (\(OripackFormat.speed(mbps)))",
