@@ -169,7 +169,7 @@ final class OripackAppDelegate: NSObject, NSApplicationDelegate {
         Task.detached(priority: .userInitiated) {
             for url in urls {
                 do {
-                    let res = try OripackQuickActions.extract(archiveURL: url, mode: .smart, postAction: .revealInFinder)
+                    let res = try OripackQuickActions.extract(archiveURL: url, mode: .subfolder, postAction: .revealInFinder)
                     let msg = "已解压 \(res.entryCount) 项 → \(res.outputURL.lastPathComponent) (\(Self.formatSpeed(res.throughputMBps)))"
                     OripackQuickActions.postUserNotification(title: "折匣 · 解压完成", message: msg)
                     await MainActor.run {
@@ -389,7 +389,7 @@ final class OripackAppDelegate: NSObject, NSApplicationDelegate {
                     viewModel.openArchive(url: first)
                 }
             } else if fileURLs.allSatisfy({ OripackQuickActions.isSupportedArchive(url: $0) || OripackSplitter.isSplitVolume(url: $0) }) {
-                runHeadlessExtract(urls: fileURLs, mode: .smart)
+                runHeadlessExtract(urls: fileURLs, mode: .subfolder)
             } else {
                 runHeadlessCompress(urls: fileURLs, format: .zip)
             }
@@ -405,10 +405,18 @@ final class OripackAppDelegate: NSObject, NSApplicationDelegate {
 
         switch action {
         case "extract":
-            let modeStr = queryItems.first(where: { $0.name == "mode" })?.value ?? "smart"
-            let mode = ExtractDestinationMode(rawValue: modeStr) ?? .smart
+            let modeStr = queryItems.first(where: { $0.name == "mode" })?.value ?? "subfolder"
+            let mode = ExtractDestinationMode(rawValue: modeStr) ?? .subfolder
             guard !targetURLs.isEmpty else { return }
             runHeadlessExtract(urls: targetURLs, mode: mode)
+
+        case "extract-to":
+            guard !targetURLs.isEmpty else { return }
+            promptAndExtractTo(urls: targetURLs)
+
+        case "compress-to":
+            guard !targetURLs.isEmpty else { return }
+            promptAndCompressTo(urls: targetURLs)
 
         case "compress":
             guard !targetURLs.isEmpty else { return }
@@ -466,7 +474,7 @@ final class OripackAppDelegate: NSObject, NSApplicationDelegate {
         let urls = readFileURLs(from: pboard)
         guard !urls.isEmpty else { return }
         receivedExternalAction = true
-        runHeadlessExtract(urls: urls, mode: .smart)
+        runHeadlessExtract(urls: urls, mode: .subfolder)
     }
 
     @objc func serviceCompressZip(_ pboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
@@ -588,6 +596,134 @@ final class OripackAppDelegate: NSObject, NSApplicationDelegate {
                         message: "\(url.lastPathComponent)：\(error.localizedDescription)"
                     )
                 }
+            }
+            await MainActor.run {
+                self.endHeadlessTask()
+            }
+        }
+    }
+
+    private func promptAndExtractTo(urls: [URL]) {
+        beginHeadlessTask()
+        NSApp.activate(ignoringOtherApps: true)
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.prompt = "解压到此处"
+        guard panel.runModal() == .OK, let destParent = panel.url else {
+            endHeadlessTask()
+            return
+        }
+
+        Task.detached(priority: .userInitiated) {
+            for url in urls {
+                do {
+                    let baseName = OripackQuickActions.stripArchiveExtension(filename: url.lastPathComponent)
+                    let destDir = OripackQuickActions.uniqueOutputURL(in: destParent, baseName: baseName, extension: nil)
+                    try FileManager.default.createDirectory(at: destDir, withIntermediateDirectories: true)
+
+                    let start = DispatchTime.now().uptimeNanoseconds
+                    let data = try Data(contentsOf: url)
+                    let lower = url.lastPathComponent.lowercased()
+                    var count = 0
+                    var bytes: Int64 = 0
+                    if lower.hasSuffix(".zip") {
+                        let entries = try ZipArchive.extractAll(from: data, to: destDir, encoding: .auto, cleanMacMetadata: true)
+                        count = entries.count
+                        bytes = entries.reduce(0) { $0 + Int64($1.uncompressedSize) }
+                    } else if lower.hasSuffix(".ori") {
+                        let entries = try OriArchive.extractAll(from: data, to: destDir, cleanMacMetadata: true)
+                        count = entries.count
+                        bytes = entries.reduce(0) { $0 + Int64($1.uncompressedSize) }
+                    } else if lower.hasSuffix(".tar.gz") || lower.hasSuffix(".tgz") {
+                        let entries = try TarArchive.extractAll(from: data, to: destDir, compression: .gzip, cleanMacMetadata: true)
+                        count = entries.count
+                        bytes = entries.reduce(0) { $0 + Int64($1.size) }
+                    } else if lower.hasSuffix(".tar.lz4") {
+                        let entries = try TarArchive.extractAll(from: data, to: destDir, compression: .lz4, cleanMacMetadata: true)
+                        count = entries.count
+                        bytes = entries.reduce(0) { $0 + Int64($1.size) }
+                    } else if lower.hasSuffix(".tar") {
+                        let entries = try TarArchive.extractAll(from: data, to: destDir, compression: .none, cleanMacMetadata: true)
+                        count = entries.count
+                        bytes = entries.reduce(0) { $0 + Int64($1.size) }
+                    } else {
+                        let res = try OripackQuickActions.extract(archiveURL: url, mode: .subfolder)
+                        count = res.entryCount
+                        bytes = res.outputBytes
+                    }
+
+                    let elapsed = max(0.0001, Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000_000.0)
+                    let mbps = (Double(max(1, bytes)) / (1024.0 * 1024.0)) / elapsed
+                    let msg = "已解压 \(count) 项 → \(destDir.lastPathComponent) (\(Self.formatSpeed(mbps)))"
+                    OripackQuickActions.postUserNotification(title: "折匣 · 解压完成", message: msg)
+                    await MainActor.run {
+                        self.updateRecentSummary("最近解压：\(destDir.lastPathComponent)")
+                    }
+                } catch {
+                    OripackQuickActions.postUserNotification(
+                        title: "折匣 · 解压失败",
+                        message: "\(url.lastPathComponent)：\(error.localizedDescription)"
+                    )
+                }
+            }
+            await MainActor.run {
+                self.endHeadlessTask()
+            }
+        }
+    }
+
+    private func promptAndCompressTo(urls: [URL]) {
+        beginHeadlessTask()
+        NSApp.activate(ignoringOtherApps: true)
+        let defaultBase: String
+        if urls.count == 1 {
+            var isDir: ObjCBool = false
+            FileManager.default.fileExists(atPath: urls[0].path, isDirectory: &isDir)
+            defaultBase = isDir.boolValue ? urls[0].lastPathComponent : urls[0].deletingPathExtension().lastPathComponent
+        } else {
+            defaultBase = urls[0].deletingLastPathComponent().lastPathComponent
+        }
+
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(defaultBase.isEmpty ? "折匣归档" : defaultBase).zip"
+        panel.prompt = "压缩保存"
+        guard panel.runModal() == .OK, let destURL = panel.url else {
+            endHeadlessTask()
+            return
+        }
+
+        Task.detached(priority: .userInitiated) {
+            do {
+                let start = DispatchTime.now().uptimeNanoseconds
+                var items: [ArchiveInputItem] = []
+                for u in urls {
+                    items.append(contentsOf: try ArchiveInputItem.collectFiltered(from: u, filter: .default))
+                }
+                let rawBytes = items.reduce(0) { $0 + Int64($1.data.count) }
+                let lower = destURL.lastPathComponent.lowercased()
+                let archiveData: Data
+                if lower.hasSuffix(".ori") {
+                    archiveData = try OriArchive.create(items: items, codec: .oriz, level: .balanced, blockSize: 1_048_576, cleanMacMetadata: true)
+                } else if lower.hasSuffix(".tar.gz") || lower.hasSuffix(".tgz") {
+                    archiveData = try TarArchive.create(items: items, compression: .gzip, level: .balanced, cleanMacMetadata: true)
+                } else if lower.hasSuffix(".tar.lz4") {
+                    archiveData = try TarArchive.create(items: items, compression: .lz4, level: .balanced, cleanMacMetadata: true)
+                } else {
+                    archiveData = try ZipArchive.create(items: items, method: .deflate, level: .balanced, cleanMacMetadata: true)
+                }
+                try archiveData.write(to: destURL, options: .atomic)
+                let elapsed = max(0.0001, Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000_000.0)
+                let mbps = (Double(max(1, rawBytes)) / (1024.0 * 1024.0)) / elapsed
+                let saved = rawBytes > 0 ? max(0, (1.0 - Double(archiveData.count) / Double(rawBytes)) * 100.0) : 0
+                let msg = "已生成 \(destURL.lastPathComponent) · 节省 \(String(format: "%.1f%%", saved)) (\(Self.formatSpeed(mbps)))"
+                OripackQuickActions.postUserNotification(title: "折匣 · 压缩完成", message: msg)
+                await MainActor.run {
+                    self.updateRecentSummary("最近压缩：\(destURL.lastPathComponent)")
+                }
+            } catch {
+                OripackQuickActions.postUserNotification(title: "折匣 · 压缩失败", message: error.localizedDescription)
             }
             await MainActor.run {
                 self.endHeadlessTask()

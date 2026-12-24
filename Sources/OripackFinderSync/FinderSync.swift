@@ -21,12 +21,120 @@ final class FinderSync: FIFinderSync {
         ]
     }
 
+    // MARK: - Finder Top-Right Toolbar Button
+
+    override var toolbarItemName: String {
+        "折匣 Oripack"
+    }
+
+    override var toolbarItemToolTip: String {
+        "折匣 Oripack：压缩、解压、加密与校验"
+    }
+
+    override var toolbarItemImage: NSImage {
+        let bundle = Bundle(for: FinderSync.self)
+        if let img = bundle.image(forResource: NSImage.Name("oripack-menubar-template")) {
+            img.isTemplate = true
+            img.size = NSSize(width: 18, height: 18)
+            return img
+        }
+        let fallback = NSImage(systemSymbolName: "archivebox.fill", accessibilityDescription: "折匣 Oripack") ?? NSImage()
+        fallback.isTemplate = true
+        return fallback
+    }
+
+    // MARK: - Contextual Menu & Toolbar Dropdown Menu
+
     override func menu(for menuKind: FIMenuKind) -> NSMenu {
+        switch menuKind {
+        case .toolbarItemMenu:
+            return buildToolbarMenu()
+        case .contextualMenuForItems:
+            return buildContextualMenu()
+        default:
+            return NSMenu(title: "折匣 Oripack")
+        }
+    }
+
+    private func buildToolbarMenu() -> NSMenu {
         let menu = NSMenu(title: "折匣 Oripack")
-        guard menuKind == .contextualMenuForItems else {
-            return menu
+        let urls = currentTargetURLs()
+        let allArchives = !urls.isEmpty && urls.allSatisfy { isSupportedArchive($0) }
+
+        if allArchives {
+            menu.addItem(makeMenuItem(
+                title: "解压到同名文件夹",
+                action: #selector(actionExtractSubfolder(_:)),
+                symbolName: "folder.badge.plus"
+            ))
+            menu.addItem(makeMenuItem(
+                title: "解压到…",
+                action: #selector(actionExtractTo(_:)),
+                symbolName: "arrow.up.bin"
+            ))
+            menu.addItem(makeMenuItem(
+                title: "校验完整性",
+                action: #selector(actionVerify(_:)),
+                symbolName: "checkmark.shield"
+            ))
+            if urls.count == 1, let first = urls.first, isInspectableArchive(first) {
+                menu.addItem(makeMenuItem(
+                    title: "免解压预览",
+                    action: #selector(actionInspect(_:)),
+                    symbolName: "eye"
+                ))
+            }
+            menu.addItem(.separator())
+            menu.addItem(makeMenuItem(
+                title: "打开折匣工作台",
+                action: #selector(actionOpenWorkbench(_:)),
+                symbolName: "macwindow"
+            ))
+        } else {
+            menu.addItem(makeMenuItem(
+                title: "压缩为 .zip 至当前位置",
+                action: #selector(actionCompressZip(_:)),
+                symbolName: "archivebox"
+            ))
+            menu.addItem(makeMenuItem(
+                title: "极速压缩为 .ori 至当前位置",
+                action: #selector(actionCompressOri(_:)),
+                symbolName: "bolt.fill"
+            ))
+            menu.addItem(makeMenuItem(
+                title: "压缩至…",
+                action: #selector(actionCompressTo(_:)),
+                symbolName: "folder"
+            ))
+            menu.addItem(makeMenuItem(
+                title: "在这里加密 (.oriv)…",
+                action: #selector(actionPresetPrivateVault(_:)),
+                symbolName: "lock.shield"
+            ))
+            menu.addItem(.separator())
+            menu.addItem(makeMenuItem(
+                title: "源码清理包 (过滤 .git / node_modules)",
+                action: #selector(actionPresetDevSourceClean(_:)),
+                symbolName: "chevron.left.forwardslash.chevron.right"
+            ))
+            menu.addItem(makeMenuItem(
+                title: "极致压缩为 .ori (Max)",
+                action: #selector(actionPresetMaxOri(_:)),
+                symbolName: "arrow.down.right.and.arrow.up.left"
+            ))
+            menu.addItem(.separator())
+            menu.addItem(makeMenuItem(
+                title: "打开折匣工作台",
+                action: #selector(actionOpenWorkbench(_:)),
+                symbolName: "macwindow"
+            ))
         }
 
+        return menu
+    }
+
+    private func buildContextualMenu() -> NSMenu {
+        let menu = NSMenu(title: "折匣 Oripack")
         let urls = currentTargetURLs()
         guard !urls.isEmpty else {
             return menu
@@ -36,14 +144,19 @@ final class FinderSync: FIFinderSync {
 
         if allArchives {
             menu.addItem(makeMenuItem(
-                title: "折匣：直接解压到当前目录",
-                action: #selector(actionExtractSmart(_:)),
+                title: "折匣：解压到同名文件夹",
+                action: #selector(actionExtractSubfolder(_:)),
+                symbolName: "folder.badge.plus"
+            ))
+            menu.addItem(makeMenuItem(
+                title: "折匣：解压到…",
+                action: #selector(actionExtractTo(_:)),
                 symbolName: "arrow.up.bin"
             ))
             menu.addItem(makeMenuItem(
-                title: "折匣：解压到独立文件夹",
-                action: #selector(actionExtractSubfolder(_:)),
-                symbolName: "folder.badge.plus"
+                title: "折匣：直接解压到当前目录",
+                action: #selector(actionExtractHere(_:)),
+                symbolName: "tray.and.arrow.down"
             ))
             menu.addItem(makeMenuItem(
                 title: "折匣：校验完整性",
@@ -68,13 +181,23 @@ final class FinderSync: FIFinderSync {
                 action: #selector(actionCompressOri(_:)),
                 symbolName: "bolt.fill"
             ))
+            menu.addItem(makeMenuItem(
+                title: "折匣：压缩至…",
+                action: #selector(actionCompressTo(_:)),
+                symbolName: "folder"
+            ))
 
             let moreItem = makeMenuItem(
-                title: "折匣：预设与更多",
+                title: "折匣：加密与更多预设",
                 action: nil,
                 symbolName: "ellipsis.circle"
             )
-            let submenu = NSMenu(title: "折匣：预设与更多")
+            let submenu = NSMenu(title: "折匣：加密与更多预设")
+            submenu.addItem(makeMenuItem(
+                title: "AES-256 加密私密包 (.oriv)…",
+                action: #selector(actionPresetPrivateVault(_:)),
+                symbolName: "lock.shield"
+            ))
             submenu.addItem(makeMenuItem(
                 title: "极致压缩为 .ori (Max)",
                 action: #selector(actionPresetMaxOri(_:)),
@@ -84,11 +207,6 @@ final class FinderSync: FIFinderSync {
                 title: "源码清理包 (过滤 .git / node_modules)",
                 action: #selector(actionPresetDevSourceClean(_:)),
                 symbolName: "chevron.left.forwardslash.chevron.right"
-            ))
-            submenu.addItem(makeMenuItem(
-                title: "AES-256 加密私密包 (.oriv)…",
-                action: #selector(actionPresetPrivateVault(_:)),
-                symbolName: "lock.shield"
             ))
             submenu.addItem(.separator())
             submenu.addItem(makeMenuItem(
@@ -121,12 +239,16 @@ final class FinderSync: FIFinderSync {
 
     // MARK: - Actions
 
-    @objc private func actionExtractSmart(_ sender: Any?) {
-        dispatch(action: "extract", params: [("mode", "smart")], activate: false)
-    }
-
     @objc private func actionExtractSubfolder(_ sender: Any?) {
         dispatch(action: "extract", params: [("mode", "subfolder")], activate: false)
+    }
+
+    @objc private func actionExtractHere(_ sender: Any?) {
+        dispatch(action: "extract", params: [("mode", "here")], activate: false)
+    }
+
+    @objc private func actionExtractTo(_ sender: Any?) {
+        dispatch(action: "extract-to", params: [], activate: true)
     }
 
     @objc private func actionVerify(_ sender: Any?) {
@@ -143,6 +265,10 @@ final class FinderSync: FIFinderSync {
 
     @objc private func actionCompressOri(_ sender: Any?) {
         dispatch(action: "compress", params: [("format", "ori")], activate: false)
+    }
+
+    @objc private func actionCompressTo(_ sender: Any?) {
+        dispatch(action: "compress-to", params: [], activate: true)
     }
 
     @objc private func actionCompressOriFast(_ sender: Any?) {
@@ -232,7 +358,6 @@ final class FinderSync: FIFinderSync {
 
     private func dispatch(action: String, params: [(String, String)], activate: Bool) {
         let urls = currentTargetURLs()
-        guard !urls.isEmpty else { return }
 
         var components = URLComponents()
         components.scheme = "oripack"

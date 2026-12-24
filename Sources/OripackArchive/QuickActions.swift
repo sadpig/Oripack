@@ -135,7 +135,7 @@ public enum OripackQuickActions {
 
     public static func extract(
         archiveURL: URL,
-        mode: ExtractDestinationMode = .smart,
+        mode: ExtractDestinationMode = .subfolder,
         encoding: ZipFilenameEncoding = .auto,
         cleanMacMetadata: Bool = true,
         password: String? = nil,
@@ -282,9 +282,25 @@ public enum OripackQuickActions {
                 ? parentDir.appendingPathComponent(topLevelNames.first!)
                 : parentDir
         case .subfolder:
-            destDir = uniqueOutputURL(in: parentDir, baseName: baseName, extension: nil)
-            try FileManager.default.createDirectory(at: destDir, withIntermediateDirectories: true)
-            reportedOutputURL = destDir
+            // Extract into a folder named after the archive stem; avoid foo/foo double-nesting
+            // when the archive already contains a single root folder with the exact same name.
+            if topLevelNames.count == 1,
+               let singleTop = topLevelNames.first,
+               singleTop == baseName {
+                let directTarget = parentDir.appendingPathComponent(singleTop)
+                if !FileManager.default.fileExists(atPath: directTarget.path) {
+                    destDir = parentDir
+                    reportedOutputURL = directTarget
+                } else {
+                    destDir = uniqueOutputURL(in: parentDir, baseName: baseName, extension: nil)
+                    try FileManager.default.createDirectory(at: destDir, withIntermediateDirectories: true)
+                    reportedOutputURL = destDir
+                }
+            } else {
+                destDir = uniqueOutputURL(in: parentDir, baseName: baseName, extension: nil)
+                try FileManager.default.createDirectory(at: destDir, withIntermediateDirectories: true)
+                reportedOutputURL = destDir
+            }
         case .smart:
             if topLevelNames.count == 1, let singleTop = topLevelNames.first {
                 let directTarget = parentDir.appendingPathComponent(singleTop)

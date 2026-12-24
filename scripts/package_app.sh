@@ -81,6 +81,12 @@ swiftc -O -parse-as-library \
 
 chmod +x "$APPEX_MACOS/OripackFinderSync"
 cp "$ICON_SRC" "$APPEX_RESOURCES/Oripack.icns"
+if [[ -f "$ROOT_DIR/branding/oripack/oripack-menubar-template.png" ]]; then
+  cp "$ROOT_DIR/branding/oripack/oripack-menubar-template.png" "$APPEX_RESOURCES/oripack-menubar-template.png"
+fi
+if [[ -f "$ROOT_DIR/branding/oripack/oripack-menubar-template@2x.png" ]]; then
+  cp "$ROOT_DIR/branding/oripack/oripack-menubar-template@2x.png" "$APPEX_RESOURCES/oripack-menubar-template@2x.png"
+fi
 
 cat > "$APPEX_CONTENTS/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -504,7 +510,7 @@ PLIST
 WFLOW
 }
 
-install_quick_action "折匣 - 直接解压" "\"${INSTALLED_CLI}\" extract --mode smart --notify \"\$@\""
+install_quick_action "折匣 - 直接解压" "\"${INSTALLED_CLI}\" extract --mode subfolder --notify \"\$@\""
 install_quick_action "折匣 - 压缩为 ZIP" "\"${INSTALLED_CLI}\" compress --format zip --notify \"\$@\""
 install_quick_action "折匣 - 极速压缩为 ORI" "\"${INSTALLED_CLI}\" compress --format ori --notify \"\$@\""
 

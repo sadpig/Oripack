@@ -47,7 +47,7 @@ struct OripackCLI {
     // MARK: - Extract
 
     private static func runExtract(args: [String]) {
-        var mode: ExtractDestinationMode = .smart
+        var mode: ExtractDestinationMode = .subfolder
         var encoding: ZipFilenameEncoding = .auto
         var password: String? = ProcessInfo.processInfo.environment["ORIPACK_PASSWORD"]
         var postAction: OripackPostAction = .none
@@ -58,7 +58,7 @@ struct OripackCLI {
         while i < args.count {
             let arg = args[i]
             if arg == "--mode", i + 1 < args.count {
-                mode = ExtractDestinationMode(rawValue: args[i + 1]) ?? .smart
+                mode = ExtractDestinationMode(rawValue: args[i + 1]) ?? .subfolder
                 i += 2
             } else if arg == "--encoding", i + 1 < args.count {
                 encoding = ZipFilenameEncoding(rawValue: args[i + 1]) ?? .auto

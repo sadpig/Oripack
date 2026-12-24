@@ -61,4 +61,42 @@ final class QuickActionsTests: XCTestCase {
         XCTAssertEqual(first.outputURL.lastPathComponent, "notes.tar.gz")
         XCTAssertEqual(second.outputURL.lastPathComponent, "notes 2.tar.gz")
     }
+
+    func testDefaultExtractCreatesSameNameSubfolderWithoutDoubleNesting() throws {
+        // Case 1: Archive containing a differently named file -> extracts into <archiveStem>/
+        let payload = Data("zip payload content".utf8)
+        let zipData = try ZipArchive.create(
+            items: [ArchiveInputItem(path: "inner.txt", data: payload)],
+            method: .deflate,
+            level: .balanced,
+            cleanMacMetadata: true
+        )
+        let zipURL = tempDir.appendingPathComponent("release_v2.zip")
+        try zipData.write(to: zipURL)
+
+        let res1 = try OripackQuickActions.extract(archiveURL: zipURL)
+        XCTAssertEqual(res1.outputURL.lastPathComponent, "release_v2")
+        XCTAssertEqual(
+            try Data(contentsOf: res1.outputURL.appendingPathComponent("inner.txt")),
+            payload
+        )
+
+        // Case 2: Archive whose sole root folder already equals archive stem -> avoids mypkg/mypkg/
+        let nestedZip = try ZipArchive.create(
+            items: [ArchiveInputItem(path: "mypkg/readme.txt", data: payload)],
+            method: .deflate,
+            level: .balanced,
+            cleanMacMetadata: true
+        )
+        let nestedURL = tempDir.appendingPathComponent("mypkg.zip")
+        try nestedZip.write(to: nestedURL)
+
+        let res2 = try OripackQuickActions.extract(archiveURL: nestedURL)
+        XCTAssertEqual(res2.outputURL.lastPathComponent, "mypkg")
+        XCTAssertEqual(
+            try Data(contentsOf: res2.outputURL.appendingPathComponent("readme.txt")),
+            payload
+        )
+        XCTAssertFalse(FileManager.default.fileExists(atPath: res2.outputURL.appendingPathComponent("mypkg").path))
+    }
 }
