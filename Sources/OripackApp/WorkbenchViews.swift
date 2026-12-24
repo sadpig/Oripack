@@ -506,32 +506,34 @@ struct FoldUnfoldView: View {
                 Rectangle().fill(OripackColors.seam(scheme)).frame(height: 1)
             }
 
-            ForEach(vm.queuedItems) { item in
-                let excluded = vm.isItemExcluded(item)
-                HStack {
-                    Text(item.name)
-                        .font(.system(size: 15))
-                        .strikethrough(excluded)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(item.kind)
-                        .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 120, alignment: .leading)
-                    Text(OripackFormat.bytes(item.byteSize))
-                        .font(.system(size: 13))
-                        .monospacedDigit()
-                        .strikethrough(excluded)
-                        .frame(width: 96, alignment: .trailing)
-                    Text(excluded ? vm.t("已过滤", "Excluded") : vm.t("待处理", "Active"))
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(excluded ? Color.secondary : OripackColors.positive(scheme))
-                        .frame(width: 84, alignment: .trailing)
-                }
-                .opacity(excluded ? 0.56 : 1.0)
-                .padding(.vertical, 9)
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(OripackColors.subtleSeam(scheme)).frame(height: 1)
+            LazyVStack(spacing: 0) {
+                ForEach(vm.queuedItems) { item in
+                    let excluded = vm.isItemExcluded(item)
+                    HStack {
+                        Text(item.name)
+                            .font(.system(size: 15))
+                            .strikethrough(excluded)
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(item.kind)
+                            .font(.system(size: 13))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 120, alignment: .leading)
+                        Text(item.byteSize < 0 ? vm.t("计算中…", "Sizing...") : OripackFormat.bytes(item.byteSize))
+                            .font(.system(size: 13))
+                            .monospacedDigit()
+                            .strikethrough(excluded)
+                            .frame(width: 96, alignment: .trailing)
+                        Text(excluded ? vm.t("已过滤", "Excluded") : vm.t("待处理", "Active"))
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(excluded ? Color.secondary : OripackColors.positive(scheme))
+                            .frame(width: 84, alignment: .trailing)
+                    }
+                    .opacity(excluded ? 0.56 : 1.0)
+                    .padding(.vertical, 9)
+                    .overlay(alignment: .bottom) {
+                        Rectangle().fill(OripackColors.subtleSeam(scheme)).frame(height: 1)
+                    }
                 }
             }
         }

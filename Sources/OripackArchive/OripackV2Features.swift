@@ -85,7 +85,7 @@ public enum OripackVerifier {
             }
         }
 
-        let data = try Data(contentsOf: url)
+        let data = try Data(contentsOf: url, options: .mappedIfSafe)
         let report = try verify(data: data, filename: url.lastPathComponent, encoding: encoding)
         return ArchiveVerificationReport(
             url: url,
@@ -106,7 +106,7 @@ public enum OripackVerifier {
         encoding: ZipFilenameEncoding = .auto
     ) throws -> ArchiveVerificationReport {
         let start = DispatchTime.now().uptimeNanoseconds
-        let encrypted = try Data(contentsOf: url)
+        let encrypted = try Data(contentsOf: url, options: .mappedIfSafe)
         let decrypted: Data
         do {
             decrypted = try OripackVault.decrypt(data: encrypted, password: password)
@@ -588,7 +588,7 @@ public enum OripackVault {
         to destinationURL: URL? = nil,
         password: String
     ) throws -> URL {
-        let raw = try Data(contentsOf: sourceURL)
+        let raw = try Data(contentsOf: sourceURL, options: .mappedIfSafe)
         let encrypted = try encrypt(data: raw, password: password)
         let outURL = destinationURL ?? OripackQuickActions.uniqueOutputURL(
             in: sourceURL.deletingLastPathComponent(),
@@ -605,7 +605,7 @@ public enum OripackVault {
         to destinationURL: URL? = nil,
         password: String
     ) throws -> URL {
-        let encrypted = try Data(contentsOf: sourceURL)
+        let encrypted = try Data(contentsOf: sourceURL, options: .mappedIfSafe)
         let plain = try decrypt(data: encrypted, password: password)
         let outURL: URL
         if let destinationURL {
@@ -630,7 +630,7 @@ public enum OripackVault {
         from url: URL,
         password: String
     ) throws -> (data: Data, detectedFormat: QuickCompressFormat) {
-        let encrypted = try Data(contentsOf: url)
+        let encrypted = try Data(contentsOf: url, options: .mappedIfSafe)
         let decrypted = try decrypt(data: encrypted, password: password)
         guard let format = detectInnerArchiveFormat(data: decrypted) else {
             throw ArchiveError.invalidFormat("Decrypted vault payload is not a recognized Oripack archive")
@@ -728,7 +728,7 @@ public enum OripackVault {
         postAction: OripackPostAction = .none
     ) throws -> QuickActionResult {
         let start = DispatchTime.now().uptimeNanoseconds
-        let encryptedData = try Data(contentsOf: url)
+        let encryptedData = try Data(contentsOf: url, options: .mappedIfSafe)
         let decrypted = try decrypt(data: encryptedData, password: password)
         let parentDir = url.deletingLastPathComponent()
         let baseName = OripackQuickActions.stripArchiveExtension(filename: url.lastPathComponent)
@@ -1086,7 +1086,7 @@ public enum OripackSplitter {
         var combined = Data()
         combined.reserveCapacity(estimatedBytes)
         for vol in volumes {
-            combined.append(try Data(contentsOf: vol))
+            combined.append(try Data(contentsOf: vol, options: .mappedIfSafe))
         }
 
         return (combined, baseArchiveFilename(for: volumes[0]), volumes.count)
@@ -1257,7 +1257,7 @@ public extension ArchiveInputItem {
             let attrs = try fm.attributesOfItem(atPath: url.path)
             let perms = (attrs[.posixPermissions] as? NSNumber)?.uint32Value ?? 0o644
             let modDate = (attrs[.modificationDate] as? Date) ?? Date()
-            let data = try Data(contentsOf: url)
+            let data = try Data(contentsOf: url, options: .mappedIfSafe)
             return [ArchiveInputItem(path: name, data: data, isDirectory: false, permissions: perms, modificationDate: modDate)]
         }
 
@@ -1297,7 +1297,7 @@ public extension ArchiveInputItem {
                 let dirPath = archivePath.hasSuffix("/") ? archivePath : archivePath + "/"
                 items.append(ArchiveInputItem(path: dirPath, data: Data(), isDirectory: true, permissions: perms, modificationDate: modDate))
             } else {
-                let data = try Data(contentsOf: fileURL)
+                let data = try Data(contentsOf: fileURL, options: .mappedIfSafe)
                 items.append(ArchiveInputItem(path: archivePath, data: data, isDirectory: false, permissions: perms, modificationDate: modDate))
             }
         }
@@ -1643,7 +1643,7 @@ public enum OripackArchiveAnalyzer {
         }
 
         // Fallback to in-memory analysis for TAR / TAR.* / raw streams
-        let data = try Data(contentsOf: url)
+        let data = try Data(contentsOf: url, options: .mappedIfSafe)
         return try analyzeInMemory(
             data: data,
             url: url,

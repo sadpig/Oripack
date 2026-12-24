@@ -176,6 +176,11 @@ ori_status_t ori_deflate_compress(
     uint8_t *dst, size_t dst_cap,
     size_t *out_len, ori_level_t level
 );
+ori_status_t ori_deflate_compress_mt(
+    const uint8_t *src, size_t src_len,
+    uint8_t *dst, size_t dst_cap,
+    size_t *out_len, ori_level_t level, int num_threads
+);
 ori_status_t ori_deflate_decompress_alloc(
     const uint8_t *src, size_t src_len,
     size_t expected_size_hint,

@@ -36,7 +36,7 @@ struct QueuedFileItem: Identifiable, Sendable {
     let url: URL
     let name: String
     let kind: String
-    let byteSize: Int64
+    var byteSize: Int64
     let isDirectory: Bool
     let isMacMetadata: Bool
 }
@@ -155,6 +155,10 @@ final class OripackViewModel {
     var statusMessage: String = "将文件、文件夹或压缩包拖放到上方区域，即可开始折匣或拆匣。"
     var metricsMessage: String = "纯自研 C17 + ARM64 NEON 引擎就绪（\(OripackEngine.defaultThreadCount) 个性能核线程）"
     var waveformSamples: [Double] = [0.28, 0.40, 0.54, 0.66, 0.73, 0.69, 0.77, 0.75, 0.81, 0.79, 0.83, 0.80, 0.85, 0.82, 0.86, 0.84]
+
+    // Background task handles to prevent stale updates & pile-ups
+    private var directorySizingTasks: [UUID: Task<Void, Never>] = [:]
+    private var previewTask: Task<Void, Never>?
 
     // Explorer state
     var archiveURL: URL?
@@ -292,7 +296,7 @@ final class OripackViewModel {
     }
 
     var totalQueuedBytes: Int64 {
-        activeQueuedItems.reduce(0) { $0 + $1.byteSize }
+        activeQueuedItems.reduce(0) { $0 + max(0, $1.byteSize) }
     }
 
     var isEncryptionEnabled: Bool {
@@ -379,6 +383,10 @@ final class OripackViewModel {
     }
 
     func clearQueue() {
+        for task in directorySizingTasks.values {
+            task.cancel()
+        }
+        directorySizingTasks.removeAll()
         queuedItems.removeAll()
         progressValue = 0
         statusMessage = t("列表已清空。请拖入文件或点击「添加文件…」。", "Queue cleared. Drop files or click Add files.")
@@ -390,9 +398,25 @@ final class OripackViewModel {
         var isDir: ObjCBool = false
         fm.fileExists(atPath: url.path, isDirectory: &isDir)
 
+        let id = UUID()
         let byteSize: Int64
         if isDir.boolValue {
-            byteSize = directorySize(url: url)
+            // Never walk directories synchronously on @MainActor — compute size asynchronously!
+            byteSize = -1
+            let filter = activeExclusionFilter
+            let sizingTask = Task.detached(priority: .utility) { [weak self] in
+                let computed = Self.computeDirectorySize(url: url, exclusionFilter: filter)
+                guard !Task.isCancelled else { return }
+                await MainActor.run {
+                    guard let self else { return }
+                    self.directorySizingTasks.removeValue(forKey: id)
+                    if let idx = self.queuedItems.firstIndex(where: { $0.id == id }) {
+                        self.queuedItems[idx].byteSize = computed
+                        self.updateIdleTelemetry()
+                    }
+                }
+            }
+            directorySizingTasks[id] = sizingTask
         } else {
             let attrs = try? fm.attributesOfItem(atPath: url.path)
             byteSize = (attrs?[.size] as? NSNumber)?.int64Value ?? 0
@@ -412,7 +436,7 @@ final class OripackViewModel {
         }
 
         return QueuedFileItem(
-            id: UUID(),
+            id: id,
             url: url,
             name: name,
             kind: kind,
@@ -422,15 +446,26 @@ final class OripackViewModel {
         )
     }
 
-    private func directorySize(url: URL) -> Int64 {
+    nonisolated private static func computeDirectorySize(url: URL, exclusionFilter: ArchiveExclusionFilter) -> Int64 {
         let fm = FileManager.default
         guard let enumerator = fm.enumerator(
             at: url,
-            includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey],
+            includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey, .isDirectoryKey],
             options: []
         ) else { return 0 }
+        let basePath = url.standardizedFileURL.path
         var total: Int64 = 0
         for case let fileURL as URL in enumerator {
+            if Task.isCancelled { return total }
+            let fullPath = fileURL.standardizedFileURL.path
+            var rel = String(fullPath.dropFirst(basePath.count))
+            if rel.hasPrefix("/") { rel.removeFirst() }
+            if exclusionFilter.shouldExclude(path: rel) {
+                if (try? fileURL.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
+                    enumerator.skipDescendants()
+                }
+                continue
+            }
             if let values = try? fileURL.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]),
                values.isRegularFile == true {
                 total += Int64(values.fileSize ?? 0)
@@ -667,7 +702,7 @@ final class OripackViewModel {
                         workingData = joined.data
                         effectiveName = joined.baseFilename
                     } else {
-                        workingData = try Data(contentsOf: target)
+                        workingData = try Data(contentsOf: target, options: .mappedIfSafe)
                         effectiveName = target.lastPathComponent
                     }
 
@@ -888,7 +923,7 @@ final class OripackViewModel {
                         let ms = Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000.0
                         return (.ori, unified, nil, ms)
                     } else if let tarComp = Self.detectTarCompression(filename: lower) {
-                        let data = try Data(contentsOf: url)
+                        let data = try Data(contentsOf: url, options: .mappedIfSafe)
                         let entries = try TarArchive.list(data: data, compression: tarComp, cleanMacMetadata: stripMeta)
                         let unified = Self.mapTarEntries(entries, tarComp: tarComp)
                         let ms = Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000.0
@@ -1071,6 +1106,7 @@ final class OripackViewModel {
     }
 
     func selectExplorerEntry(_ entry: UnifiedArchiveEntry) {
+        previewTask?.cancel()
         selectedEntryID = entry.id
         previewImage = nil
         previewMeta = entry.isDirectory ? t("文件夹", "Folder") : OripackFormat.bytes(entry.uncompressedSize)
@@ -1088,11 +1124,23 @@ final class OripackViewModel {
             return
         }
 
+        let ext = (entry.path as NSString).pathExtension.lowercased()
+        let isImageExt = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "tiff", "tif", "heic", "icns", "ico"].contains(ext)
+        let previewLimit: UInt64 = isImageExt ? 16 * 1024 * 1024 : 2 * 1024 * 1024
+        if entry.uncompressedSize > previewLimit {
+            previewText = t(
+                "文件较大（\(OripackFormat.bytes(entry.uncompressedSize))），已跳过自动解压预览以保持界面零卡顿。\n\n压缩方式：\(entry.methodLabel)\n压缩后体积：\(OripackFormat.bytes(entry.compressedSize))\n校验值：\(entry.checksumDisplay)\n\n点击上方「提取所选」即可高速导出。",
+                "Large file (\(OripackFormat.bytes(entry.uncompressedSize))) — automatic preview skipped to keep UI instant.\n\nMethod: \(entry.methodLabel)\nPacked size: \(OripackFormat.bytes(entry.compressedSize))\nChecksum: \(entry.checksumDisplay)\n\nClick Extract Selected above to export at full speed."
+            )
+            return
+        }
+
         guard let url = archiveURL else { return }
         let kind = archiveKind
         let cachedData = archiveDataCache
+        let targetID = entry.id
 
-        Task {
+        previewTask = Task {
             do {
                 let data = try await Task.detached(priority: .userInitiated) { () -> Data in
                     switch entry.source {
@@ -1120,7 +1168,9 @@ final class OripackViewModel {
                     }
                 }.value
 
-                if let img = NSImage(data: data) {
+                guard !Task.isCancelled, self.selectedEntryID == targetID else { return }
+
+                if isImageExt, let img = NSImage(data: data) {
                     previewImage = img
                     previewText = ""
                 } else if let str = String(data: data.prefix(65_536), encoding: .utf8) {
@@ -1129,6 +1179,7 @@ final class OripackViewModel {
                     previewText = hexPreview(data.prefix(512))
                 }
             } catch {
+                guard !Task.isCancelled, self.selectedEntryID == targetID else { return }
                 previewText = t("预览失败：\(error.localizedDescription)", "Preview failed: \(error.localizedDescription)")
             }
         }
@@ -1193,7 +1244,7 @@ final class OripackViewModel {
                             }
                         }
 
-                        try payload.write(to: outURL, options: .atomic)
+                        try payload.write(to: outURL, options: [])
                         totalBytes += payload.count
                     }
 

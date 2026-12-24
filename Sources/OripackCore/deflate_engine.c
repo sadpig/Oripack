@@ -585,7 +585,8 @@ static void def_flush_block(
 size_t ori_deflate_bound(size_t src_len) {
     size_t stored_blocks = (src_len + DEF_MAX_TOKENS - 1U) / DEF_MAX_TOKENS;
     if (stored_blocks == 0) stored_blocks = 1;
-    return src_len + stored_blocks * 6U + 128U;
+    size_t sync_chunks = (src_len / (256U * 1024U)) + 1U;
+    return src_len + stored_blocks * 6U + sync_chunks * 16U + 128U;
 }
 
 static ori_status_t deflate_compress_internal(
@@ -649,6 +650,7 @@ static ori_status_t deflate_compress_internal(
     size_t num_tokens = 0;
     size_t block_start = 0;
     size_t pos = 0;
+    size_t miss_count = 0;
 
     while (pos < src_len) {
         size_t best_len = 0;
@@ -717,6 +719,7 @@ static ori_status_t deflate_compress_internal(
         }
 
         if (best_len >= DEF_MIN_MATCH) {
+            miss_count = 0;
             tokens[num_tokens].lit_or_len = (uint16_t)(256U + best_len);
             tokens[num_tokens].dist = (uint16_t)best_dist;
             num_tokens++;
@@ -746,6 +749,25 @@ static ori_status_t deflate_compress_internal(
             num_tokens++;
             ll_freq[lit]++;
             pos++;
+            miss_count++;
+
+            /* Adaptive miss-skip stride on incompressible regions */
+            if (level != ORI_LEVEL_MAX && miss_count > 64) {
+                size_t extra = (miss_count - 64) >> 5;
+                if (extra > 15) extra = 15;
+                size_t rem_src = src_len - pos;
+                size_t rem_tok = DEF_MAX_TOKENS - num_tokens;
+                if (extra > rem_src) extra = rem_src;
+                if (extra > rem_tok) extra = rem_tok;
+                for (size_t s = 0; s < extra; s++) {
+                    uint8_t slit = src[pos++];
+                    tokens[num_tokens].lit_or_len = slit;
+                    tokens[num_tokens].dist = 0;
+                    num_tokens++;
+                    ll_freq[slit]++;
+                }
+                miss_count += extra;
+            }
         }
 
         if (num_tokens == DEF_MAX_TOKENS || pos == src_len) {
@@ -793,6 +815,103 @@ ori_status_t ori_deflate_compress(
         return ORI_ERR_INVALID_ARG;
     }
     return deflate_compress_internal(src, src_len, dst, dst_cap, out_len, level, 1, 0);
+}
+
+typedef struct {
+    const uint8_t *src;
+    size_t src_len;
+    size_t chunk_size;
+    size_t num_chunks;
+    ori_level_t level;
+    uint8_t **bufs;
+    size_t *lens;
+    ori_status_t status;
+} deflate_par_ctx_t;
+
+static void deflate_par_worker(size_t idx, void *vctx) {
+    deflate_par_ctx_t *ctx = (deflate_par_ctx_t *)vctx;
+    size_t off = idx * ctx->chunk_size;
+    size_t len = ctx->src_len - off;
+    if (len > ctx->chunk_size) len = ctx->chunk_size;
+
+    size_t bound = ori_deflate_bound(len) + 16;
+    uint8_t *buf = (uint8_t *)malloc(bound);
+    if (!buf) {
+        ctx->status = ORI_ERR_ALLOC;
+        return;
+    }
+
+    int is_last = (idx + 1 == ctx->num_chunks);
+    size_t clen = 0;
+    ori_status_t st = deflate_compress_internal(
+        ctx->src + off, len, buf, bound, &clen, ctx->level,
+        is_last, !is_last
+    );
+    if (st != ORI_OK) {
+        free(buf);
+        ctx->status = st;
+        return;
+    }
+    ctx->bufs[idx] = buf;
+    ctx->lens[idx] = clen;
+}
+
+ori_status_t ori_deflate_compress_mt(
+    const uint8_t *src, size_t src_len,
+    uint8_t *dst, size_t dst_cap,
+    size_t *out_len, ori_level_t level, int num_threads
+) {
+    if ((!src && src_len > 0) || !dst || !out_len) {
+        return ORI_ERR_INVALID_ARG;
+    }
+
+    int threads = (num_threads <= 0) ? ori_default_thread_count() : num_threads;
+    if (threads <= 1 || src_len < 512U * 1024U) {
+        return deflate_compress_internal(src, src_len, dst, dst_cap, out_len, level, 1, 0);
+    }
+
+    size_t chunk_size = (src_len < 4U * 1024U * 1024U) ? (256U * 1024U) : (512U * 1024U);
+    size_t num_chunks = (src_len + chunk_size - 1U) / chunk_size;
+
+    uint8_t **bufs = (uint8_t **)calloc(num_chunks, sizeof(uint8_t *));
+    size_t *lens = (size_t *)calloc(num_chunks, sizeof(size_t));
+    if (!bufs || !lens) {
+        free(bufs); free(lens);
+        return ORI_ERR_ALLOC;
+    }
+
+    deflate_par_ctx_t ctx = {
+        .src = src,
+        .src_len = src_len,
+        .chunk_size = chunk_size,
+        .num_chunks = num_chunks,
+        .level = level,
+        .bufs = bufs,
+        .lens = lens,
+        .status = ORI_OK
+    };
+    ori_pool_parallel_for(num_chunks, threads, deflate_par_worker, &ctx);
+
+    ori_status_t st = ctx.status;
+    size_t pos = 0;
+    if (st == ORI_OK) {
+        for (size_t i = 0; i < num_chunks; i++) {
+            if (pos + lens[i] > dst_cap) {
+                st = ORI_ERR_OUTPUT_TOO_SMALL;
+                break;
+            }
+            memcpy(dst + pos, bufs[i], lens[i]);
+            pos += lens[i];
+        }
+    }
+
+    for (size_t i = 0; i < num_chunks; i++) free(bufs[i]);
+    free(bufs);
+    free(lens);
+
+    if (st != ORI_OK) return st;
+    *out_len = pos;
+    return ORI_OK;
 }
 
 /* =========================================================================

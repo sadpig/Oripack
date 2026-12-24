@@ -178,7 +178,7 @@ public enum ZipArchive {
         guard payloadEnd <= data.count else {
             throw ArchiveError.corruptedData("Truncated payload for '\(entry.path)'")
         }
-        let compressedPayload = data.subdata(in: payloadStart..<payloadEnd)
+        let compressedPayload = data[payloadStart..<payloadEnd]
         return try decompressPayload(compressedPayload, entry: entry, verifyCRC: verifyCRC)
     }
 
@@ -205,7 +205,7 @@ public enum ZipArchive {
         return try decompressPayload(compressedPayload, entry: entry, verifyCRC: verifyCRC)
     }
 
-    /// Extracts all entries from ZIP data to a destination directory.
+    /// Extracts all entries from ZIP data to a destination directory (parallel across P-cores, zero per-file fsync).
     @discardableResult
     public static func extractAll(
         from data: Data,
@@ -218,27 +218,67 @@ public enum ZipArchive {
         let fm = FileManager.default
         try fm.createDirectory(at: destinationURL, withIntermediateDirectories: true)
 
+        // Pass 1: sanitize paths and collect deduplicated directories, regular files, and symlinks
+        var dirsToCreate = Set<String>()
+        var fileJobs: [(entry: ZipEntry, targetURL: URL)] = []
+        var symlinkJobs: [(entry: ZipEntry, targetURL: URL)] = []
+        fileJobs.reserveCapacity(entries.count)
+
         for entry in entries {
             let safePath = try MacMetadataFilter.sanitizeRelativePath(entry.path)
             if safePath.isEmpty { continue }
             let targetURL = destinationURL.appendingPathComponent(safePath)
 
             if entry.isDirectory {
-                try fm.createDirectory(at: targetURL, withIntermediateDirectories: true)
+                dirsToCreate.insert(targetURL.path)
             } else if entry.isSymlink {
-                let linkData = try extractEntry(entry, from: data, verifyCRC: verifyCRC)
-                if let target = String(data: linkData, encoding: .utf8) {
-                    try fm.createDirectory(at: targetURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-                    try? fm.removeItem(at: targetURL)
-                    try fm.createSymbolicLink(atPath: targetURL.path, withDestinationPath: target)
-                }
+                dirsToCreate.insert(targetURL.deletingLastPathComponent().path)
+                symlinkJobs.append((entry, targetURL))
             } else {
-                let fileData = try extractEntry(entry, from: data, verifyCRC: verifyCRC)
-                try fm.createDirectory(at: targetURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try fileData.write(to: targetURL, options: .atomic)
-                try? fm.setAttributes([.posixPermissions: NSNumber(value: entry.permissions)], ofItemAtPath: targetURL.path)
+                dirsToCreate.insert(targetURL.deletingLastPathComponent().path)
+                fileJobs.append((entry, targetURL))
             }
         }
+
+        // Create all unique directories once (sorted shallowest first)
+        for dirPath in dirsToCreate.sorted() {
+            if !fm.fileExists(atPath: dirPath) {
+                try fm.createDirectory(atPath: dirPath, withIntermediateDirectories: true)
+            }
+        }
+
+        // Pass 2: decompress and write regular files in parallel (direct non-atomic write, no per-file temp+fsync)
+        if !fileJobs.isEmpty {
+            let errorBox = ConcurrentResultBox<Bool>(count: fileJobs.count)
+            let jobs = fileJobs
+            DispatchQueue.concurrentPerform(iterations: jobs.count) { idx in
+                let job = jobs[idx]
+                do {
+                    let fileData = try extractEntry(job.entry, from: data, verifyCRC: verifyCRC)
+                    try fileData.write(to: job.targetURL, options: [])
+                    if job.entry.permissions != 0o644 && job.entry.permissions != 0 {
+                        try? FileManager.default.setAttributes(
+                            [.posixPermissions: NSNumber(value: job.entry.permissions)],
+                            ofItemAtPath: job.targetURL.path
+                        )
+                    }
+                    errorBox.set(idx, value: true)
+                } catch {
+                    errorBox.recordError(error)
+                }
+            }
+            _ = try errorBox.finish()
+        }
+
+        // Pass 3: create symlinks sequentially
+        for job in symlinkJobs {
+            let linkData = try extractEntry(job.entry, from: data, verifyCRC: verifyCRC)
+            if let target = String(data: linkData, encoding: .utf8) {
+                try? fm.removeItem(at: job.targetURL)
+                try fm.createSymbolicLink(atPath: job.targetURL.path, withDestinationPath: target)
+            }
+        }
+
         return entries
     }
 
@@ -294,10 +334,13 @@ public enum ZipArchive {
                 var payload = rawData
 
                 if !item.isDirectory && item.symlinkTarget == nil && method == .deflate && !rawData.isEmpty {
-                    let deflated = try OripackEngine.compress(rawData, codec: .deflate, level: level).data
-                    if deflated.count < rawData.count {
-                        payload = deflated
-                        actualMethod = ZipCompressionMethod.deflate.rawValue
+                    if !IncompressibilityDetector.isLikelyIncompressible(path: cleanPath, data: rawData, level: level) {
+                        let perEntryThreads = filteredItems.count <= 2 ? 0 : 1
+                        let deflated = try OripackEngine.compress(rawData, codec: .deflate, level: level, threads: perEntryThreads).data
+                        if deflated.count < rawData.count {
+                            payload = deflated
+                            actualMethod = ZipCompressionMethod.deflate.rawValue
+                        }
                     }
                 }
 

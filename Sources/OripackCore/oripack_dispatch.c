@@ -85,7 +85,7 @@ ori_status_t ori_compress(
         case ORI_CODEC_LZ4_BLOCK:
             return ori_lz4_block_compress(src, src_len, dst, dst_cap, out_len, level);
         case ORI_CODEC_DEFLATE:
-            return ori_deflate_compress(src, src_len, dst, dst_cap, out_len, level);
+            return ori_deflate_compress_mt(src, src_len, dst, dst_cap, out_len, level, num_threads);
         case ORI_CODEC_GZIP:
             return ori_gzip_compress(src, src_len, dst, dst_cap, out_len, level, num_threads);
         case ORI_CODEC_ORIZ:

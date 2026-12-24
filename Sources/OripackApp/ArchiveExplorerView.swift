@@ -305,54 +305,56 @@ struct ArchiveExplorerView: View {
                 Rectangle().fill(OripackColors.seam(scheme)).frame(height: 1)
             }
 
-            ForEach(vm.filteredExplorerEntries) { entry in
-                let isSelected = vm.selectedEntryID == entry.id
-                HStack {
-                    HStack(spacing: 8) {
-                        Button {
-                            vm.toggleEntrySelection(id: entry.id)
-                        } label: {
-                            Image(systemName: entry.isSelectedForExtract ? "checkmark.square.fill" : "square")
-                                .foregroundStyle(entry.isSelectedForExtract ? OripackColors.accent(scheme) : .secondary)
+            LazyVStack(spacing: 0) {
+                ForEach(vm.filteredExplorerEntries) { entry in
+                    let isSelected = vm.selectedEntryID == entry.id
+                    HStack {
+                        HStack(spacing: 8) {
+                            Button {
+                                vm.toggleEntrySelection(id: entry.id)
+                            } label: {
+                                Image(systemName: entry.isSelectedForExtract ? "checkmark.square.fill" : "square")
+                                    .foregroundStyle(entry.isSelectedForExtract ? OripackColors.accent(scheme) : .secondary)
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(entry.isDirectory)
+
+                            Text(entry.path)
+                                .font(.system(size: 15))
+                                .lineLimit(1)
                         }
-                        .buttonStyle(.plain)
-                        .disabled(entry.isDirectory)
+                        .frame(maxWidth: .infinity, alignment: .leading)
 
-                        Text(entry.path)
-                            .font(.system(size: 15))
-                            .lineLimit(1)
+                        Text(entry.isDirectory ? "0 B" : OripackFormat.bytes(entry.uncompressedSize))
+                            .font(.system(size: 13))
+                            .monospacedDigit()
+                            .frame(width: 84, alignment: .trailing)
+
+                        Text(entry.isDirectory ? "0 B" : OripackFormat.bytes(entry.compressedSize))
+                            .font(.system(size: 13))
+                            .monospacedDigit()
+                            .frame(width: 84, alignment: .trailing)
+
+                        Text(entry.methodLabel)
+                            .font(.system(size: 13))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 88, alignment: .trailing)
+
+                        Text(entry.checksumDisplay)
+                            .font(.system(size: 13, design: .monospaced))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 112, alignment: .trailing)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                    Text(entry.isDirectory ? "0 B" : OripackFormat.bytes(entry.uncompressedSize))
-                        .font(.system(size: 13))
-                        .monospacedDigit()
-                        .frame(width: 84, alignment: .trailing)
-
-                    Text(entry.isDirectory ? "0 B" : OripackFormat.bytes(entry.compressedSize))
-                        .font(.system(size: 13))
-                        .monospacedDigit()
-                        .frame(width: 84, alignment: .trailing)
-
-                    Text(entry.methodLabel)
-                        .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 88, alignment: .trailing)
-
-                    Text(entry.checksumDisplay)
-                        .font(.system(size: 13, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 112, alignment: .trailing)
-                }
-                .padding(.vertical, 9)
-                .padding(.horizontal, 6)
-                .background(isSelected ? OripackColors.accent(scheme).opacity(0.11) : Color.clear)
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    vm.selectExplorerEntry(entry)
-                }
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(OripackColors.subtleSeam(scheme)).frame(height: 1)
+                    .padding(.vertical, 9)
+                    .padding(.horizontal, 6)
+                    .background(isSelected ? OripackColors.accent(scheme).opacity(0.11) : Color.clear)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        vm.selectExplorerEntry(entry)
+                    }
+                    .overlay(alignment: .bottom) {
+                        Rectangle().fill(OripackColors.subtleSeam(scheme)).frame(height: 1)
+                    }
                 }
             }
         }

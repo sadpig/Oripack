@@ -624,7 +624,7 @@ final class OripackAppDelegate: NSObject, NSApplicationDelegate {
                     try FileManager.default.createDirectory(at: destDir, withIntermediateDirectories: true)
 
                     let start = DispatchTime.now().uptimeNanoseconds
-                    let data = try Data(contentsOf: url)
+                    let data = try Data(contentsOf: url, options: .mappedIfSafe)
                     let lower = url.lastPathComponent.lowercased()
                     var count = 0
                     var bytes: Int64 = 0

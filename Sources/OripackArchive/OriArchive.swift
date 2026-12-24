@@ -54,6 +54,7 @@ public enum OriArchive {
             let entryIndex: Int
             let blockIndex: Int
             let rawSlice: Data
+            let forceStore: Bool
         }
         struct CompressedBlock {
             let payload: Data
@@ -73,13 +74,17 @@ public enum OriArchive {
                 entryBlockCounts[idx] = 0
                 continue
             }
-            entryFileHashes[idx] = OripackEngine.xxh64(item.data)
+            let skipCompression = IncompressibilityDetector.isLikelyIncompressible(path: item.path, data: item.data, level: level)
+            if item.data.count > chunkLen {
+                entryFileHashes[idx] = OripackEngine.xxh64(item.data)
+            }
             var offset = 0
             var bIdx = 0
+            let baseIdx = item.data.startIndex
             while offset < item.data.count {
                 let end = min(offset + chunkLen, item.data.count)
-                let slice = item.data.subdata(in: offset..<end)
-                jobs.append(BlockJob(entryIndex: idx, blockIndex: bIdx, rawSlice: slice))
+                let slice = item.data[item.data.index(baseIdx, offsetBy: offset)..<item.data.index(baseIdx, offsetBy: end)]
+                jobs.append(BlockJob(entryIndex: idx, blockIndex: bIdx, rawSlice: slice, forceStore: skipCompression))
                 offset = end
                 bIdx += 1
             }
@@ -94,7 +99,17 @@ public enum OriArchive {
                 let job = jobList[jobIdx]
                 do {
                     let hash = OripackEngine.xxh64(job.rawSlice)
-                    let compressed = try OripackEngine.compress(job.rawSlice, codec: effectiveCodec, level: level).data
+                    if job.forceStore {
+                        let block = CompressedBlock(
+                            payload: job.rawSlice,
+                            uncompressedSize: UInt32(job.rawSlice.count),
+                            xxh64: hash,
+                            isStored: true
+                        )
+                        resultsBox.set(jobIdx, value: block)
+                        return
+                    }
+                    let compressed = try OripackEngine.compress(job.rawSlice, codec: effectiveCodec, level: level, threads: 1).data
                     let useStore = compressed.count >= job.rawSlice.count
                     let payload = useStore ? job.rawSlice : compressed
                     let block = CompressedBlock(
@@ -112,7 +127,7 @@ public enum OriArchive {
 
         let results = try resultsBox.finishOptional()
 
-        // Group compressed blocks back into entries
+        // Group compressed blocks back into entries (and reuse block hash for single-block files)
         var entryBlocks: [[CompressedBlock]] = entryBlockCounts.map { _ in [] }
         for idx in 0..<filtered.count {
             entryBlocks[idx].reserveCapacity(entryBlockCounts[idx])
@@ -120,6 +135,9 @@ public enum OriArchive {
         for (jobIdx, job) in jobList.enumerated() {
             if let blk = results[jobIdx] {
                 entryBlocks[job.entryIndex].append(blk)
+                if entryBlockCounts[job.entryIndex] == 1 {
+                    entryFileHashes[job.entryIndex] = blk.xxh64
+                }
             }
         }
 
@@ -258,7 +276,7 @@ public enum OriArchive {
                 guard start >= headerSize, end <= data.count else {
                     throw ArchiveError.corruptedData("Block \(bIdx) out of bounds for '\(entry.path)'")
                 }
-                let slice = data.subdata(in: start..<end)
+                let slice = data[start..<end]
                 let raw: Data
                 if blk.isStored {
                     raw = slice
@@ -329,7 +347,7 @@ public enum OriArchive {
         return result
     }
 
-    /// Extracts all entries from `.ori` data to a destination directory.
+    /// Extracts all entries from `.ori` data to a destination directory (parallel across P-cores, zero per-file fsync).
     @discardableResult
     public static func extractAll(
         from data: Data,
@@ -341,24 +359,60 @@ public enum OriArchive {
         let fm = FileManager.default
         try fm.createDirectory(at: destinationURL, withIntermediateDirectories: true)
 
+        var dirsToCreate = Set<String>()
+        var fileJobs: [(entry: OriEntry, targetURL: URL)] = []
+        var symlinkJobs: [(entry: OriEntry, targetURL: URL, target: String)] = []
+        fileJobs.reserveCapacity(entries.count)
+
         for entry in entries {
             let safePath = try MacMetadataFilter.sanitizeRelativePath(entry.path)
             if safePath.isEmpty { continue }
             let targetURL = destinationURL.appendingPathComponent(safePath)
 
             if entry.isDirectory {
-                try fm.createDirectory(at: targetURL, withIntermediateDirectories: true)
+                dirsToCreate.insert(targetURL.path)
             } else if entry.isSymlink, let target = entry.symlinkTarget {
-                try fm.createDirectory(at: targetURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try? fm.removeItem(at: targetURL)
-                try fm.createSymbolicLink(atPath: targetURL.path, withDestinationPath: target)
+                dirsToCreate.insert(targetURL.deletingLastPathComponent().path)
+                symlinkJobs.append((entry, targetURL, target))
             } else {
-                let fileData = try extractEntry(entry, from: data, verifyChecksum: verifyChecksum)
-                try fm.createDirectory(at: targetURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try fileData.write(to: targetURL, options: .atomic)
-                try? fm.setAttributes([.posixPermissions: NSNumber(value: entry.permissions)], ofItemAtPath: targetURL.path)
+                dirsToCreate.insert(targetURL.deletingLastPathComponent().path)
+                fileJobs.append((entry, targetURL))
             }
         }
+
+        for dirPath in dirsToCreate.sorted() {
+            if !fm.fileExists(atPath: dirPath) {
+                try fm.createDirectory(atPath: dirPath, withIntermediateDirectories: true)
+            }
+        }
+
+        if !fileJobs.isEmpty {
+            let errorBox = ConcurrentResultBox<Bool>(count: fileJobs.count)
+            let jobs = fileJobs
+            DispatchQueue.concurrentPerform(iterations: jobs.count) { idx in
+                let job = jobs[idx]
+                do {
+                    let fileData = try extractEntry(job.entry, from: data, verifyChecksum: verifyChecksum)
+                    try fileData.write(to: job.targetURL, options: [])
+                    if job.entry.permissions != 0o644 && job.entry.permissions != 0 {
+                        try? FileManager.default.setAttributes(
+                            [.posixPermissions: NSNumber(value: job.entry.permissions)],
+                            ofItemAtPath: job.targetURL.path
+                        )
+                    }
+                    errorBox.set(idx, value: true)
+                } catch {
+                    errorBox.recordError(error)
+                }
+            }
+            _ = try errorBox.finish()
+        }
+
+        for job in symlinkJobs {
+            try? fm.removeItem(at: job.targetURL)
+            try fm.createSymbolicLink(atPath: job.targetURL.path, withDestinationPath: job.target)
+        }
+
         return entries
     }
 

@@ -172,7 +172,7 @@ public enum TarArchive {
         throw ArchiveError.entryNotFound(path)
     }
 
-    /// Extracts all entries from a TAR archive to a destination directory on disk.
+    /// Extracts all entries from a TAR archive to a destination directory on disk (parallel non-atomic file writes).
     @discardableResult
     public static func extractAll(
         from data: Data,
@@ -184,23 +184,59 @@ public enum TarArchive {
         let fm = FileManager.default
         try fm.createDirectory(at: destinationURL, withIntermediateDirectories: true)
 
+        var dirsToCreate = Set<String>()
+        var fileJobs: [(entry: TarEntry, targetURL: URL)] = []
+        var symlinkJobs: [(targetURL: URL, target: String)] = []
+        fileJobs.reserveCapacity(entries.count)
+
         for entry in entries {
             let safePath = try MacMetadataFilter.sanitizeRelativePath(entry.path)
             if safePath.isEmpty { continue }
             let targetURL = destinationURL.appendingPathComponent(safePath)
 
             if entry.isDirectory {
-                try fm.createDirectory(at: targetURL, withIntermediateDirectories: true)
+                dirsToCreate.insert(targetURL.path)
             } else if entry.isSymlink, let target = entry.symlinkTarget {
-                try fm.createDirectory(at: targetURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try? fm.removeItem(at: targetURL)
-                try fm.createSymbolicLink(atPath: targetURL.path, withDestinationPath: target)
+                dirsToCreate.insert(targetURL.deletingLastPathComponent().path)
+                symlinkJobs.append((targetURL, target))
             } else {
-                try fm.createDirectory(at: targetURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try (entry.data ?? Data()).write(to: targetURL, options: .atomic)
-                try? fm.setAttributes([.posixPermissions: NSNumber(value: entry.permissions)], ofItemAtPath: targetURL.path)
+                dirsToCreate.insert(targetURL.deletingLastPathComponent().path)
+                fileJobs.append((entry, targetURL))
             }
         }
+
+        for dirPath in dirsToCreate.sorted() {
+            if !fm.fileExists(atPath: dirPath) {
+                try fm.createDirectory(atPath: dirPath, withIntermediateDirectories: true)
+            }
+        }
+
+        if !fileJobs.isEmpty {
+            let errorBox = ConcurrentResultBox<Bool>(count: fileJobs.count)
+            let jobs = fileJobs
+            DispatchQueue.concurrentPerform(iterations: jobs.count) { idx in
+                let job = jobs[idx]
+                do {
+                    try (job.entry.data ?? Data()).write(to: job.targetURL, options: [])
+                    if job.entry.permissions != 0o644 && job.entry.permissions != 0 {
+                        try? FileManager.default.setAttributes(
+                            [.posixPermissions: NSNumber(value: job.entry.permissions)],
+                            ofItemAtPath: job.targetURL.path
+                        )
+                    }
+                    errorBox.set(idx, value: true)
+                } catch {
+                    errorBox.recordError(error)
+                }
+            }
+            _ = try errorBox.finish()
+        }
+
+        for job in symlinkJobs {
+            try? fm.removeItem(at: job.targetURL)
+            try fm.createSymbolicLink(atPath: job.targetURL.path, withDestinationPath: job.target)
+        }
+
         return entries
     }
 

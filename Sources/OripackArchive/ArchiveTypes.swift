@@ -1,5 +1,6 @@
 import Foundation
 import CoreFoundation
+import OripackSwift
 
 /// Errors thrown by OripackArchive container operations.
 public enum ArchiveError: Error, LocalizedError, Sendable {
@@ -226,6 +227,46 @@ internal final class ConcurrentResultBox<T>: @unchecked Sendable {
     }
 }
 
+/// Fast detector for already-compressed or high-entropy incompressible files.
+public enum IncompressibilityDetector {
+    private static let precompressedExtensions: Set<String> = [
+        "mp4", "mov", "mkv", "avi", "webm", "m4v", "ts",
+        "mp3", "aac", "m4a", "ogg", "opus", "flac",
+        "jpg", "jpeg", "png", "webp", "heic", "heif", "avif", "gif",
+        "zip", "gz", "tgz", "bz2", "xz", "zst", "lz4", "7z", "rar",
+        "dmg", "pkg", "ipa", "apk", "jar", "war",
+        "docx", "xlsx", "pptx", "key", "pages", "numbers", "epub",
+        "woff", "woff2", "br", "ori", "oriv", "oriz", "oribwt"
+    ]
+
+    public static func isPrecompressedExtension(path: String) -> Bool {
+        let ext = (path as NSString).pathExtension.lowercased()
+        return !ext.isEmpty && precompressedExtensions.contains(ext)
+    }
+
+    /// Returns true if the file is almost certainly incompressible and should be stored directly.
+    public static func isLikelyIncompressible(path: String, data: Data, level: OriLevel) -> Bool {
+        let count = data.count
+        if count < 4096 { return false }
+        if isPrecompressedExtension(path: path) {
+            return true
+        }
+        // For larger files (>= 64 KB), run a ~20us 16 KB LZ4 block probe near the middle of the file.
+        if count >= 65_536 {
+            let probeLen = 16_384
+            let midOffset = max(0, (count - probeLen) / 2)
+            let sample = data[data.index(data.startIndex, offsetBy: midOffset)..<data.index(data.startIndex, offsetBy: midOffset + probeLen)]
+            if let probed = try? OripackEngine.compress(sample, codec: .lz4, level: .fast, threads: 1) {
+                let threshold = (level == .max) ? (probeLen * 995 / 1000) : (probeLen * 985 / 1000)
+                if probed.data.count >= threshold {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+}
+
 /// Shared archive item input for creating ZIP, TAR, and ORI archives.
 public struct ArchiveInputItem: Sendable {
     public let path: String
@@ -267,7 +308,7 @@ public struct ArchiveInputItem: Sendable {
             let attrs = try fm.attributesOfItem(atPath: url.path)
             let perms = (attrs[.posixPermissions] as? NSNumber)?.uint32Value ?? 0o644
             let modDate = (attrs[.modificationDate] as? Date) ?? Date()
-            let data = try Data(contentsOf: url)
+            let data = try Data(contentsOf: url, options: .mappedIfSafe)
             return [ArchiveInputItem(path: name, data: data, isDirectory: false, permissions: perms, modificationDate: modDate)]
         }
 
@@ -307,7 +348,7 @@ public struct ArchiveInputItem: Sendable {
                 let dirPath = archivePath.hasSuffix("/") ? archivePath : archivePath + "/"
                 items.append(ArchiveInputItem(path: dirPath, data: Data(), isDirectory: true, permissions: perms, modificationDate: modDate))
             } else {
-                let data = try Data(contentsOf: fileURL)
+                let data = try Data(contentsOf: fileURL, options: .mappedIfSafe)
                 items.append(ArchiveInputItem(path: archivePath, data: data, isDirectory: false, permissions: perms, modificationDate: modDate))
             }
         }

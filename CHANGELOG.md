@@ -1,5 +1,9 @@
 # 更新日志 (Changelog)
 
+## [2.1.0] - 2026-12-24
+- 版本维护与性能优化
+
+
 ## [2.0.1] - 2026-12-24
 - feat(finder): add Finder top-right toolbar button and default extract to same-name subfolder
 

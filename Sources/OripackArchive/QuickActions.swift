@@ -210,7 +210,7 @@ public enum OripackQuickActions {
         }
 
         // 3. Standard single-file archive
-        let data = try Data(contentsOf: archiveURL)
+        let data = try Data(contentsOf: archiveURL, options: .mappedIfSafe)
         let res = try extractFromMemory(
             data: data,
             archiveFilename: archiveURL.lastPathComponent,
