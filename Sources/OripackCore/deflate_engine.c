@@ -825,7 +825,7 @@ typedef struct {
     ori_level_t level;
     uint8_t **bufs;
     size_t *lens;
-    ori_status_t status;
+    ori_atomic_status_t status;
 } deflate_par_ctx_t;
 
 static void deflate_par_worker(size_t idx, void *vctx) {
@@ -837,7 +837,7 @@ static void deflate_par_worker(size_t idx, void *vctx) {
     size_t bound = ori_deflate_bound(len) + 16;
     uint8_t *buf = (uint8_t *)malloc(bound);
     if (!buf) {
-        ctx->status = ORI_ERR_ALLOC;
+        ori_status_record(&ctx->status, ORI_ERR_ALLOC);
         return;
     }
 
@@ -849,7 +849,7 @@ static void deflate_par_worker(size_t idx, void *vctx) {
     );
     if (st != ORI_OK) {
         free(buf);
-        ctx->status = st;
+        ori_status_record(&ctx->status, st);
         return;
     }
     ctx->bufs[idx] = buf;
@@ -892,7 +892,7 @@ ori_status_t ori_deflate_compress_mt(
     };
     ori_pool_parallel_for(num_chunks, threads, deflate_par_worker, &ctx);
 
-    ori_status_t st = ctx.status;
+    ori_status_t st = ori_status_load(&ctx.status);
     size_t pos = 0;
     if (st == ORI_OK) {
         for (size_t i = 0; i < num_chunks; i++) {
@@ -1524,7 +1524,7 @@ typedef struct {
     size_t *lens;
     uint32_t *crcs;
     size_t *raw_lens;
-    ori_status_t status;
+    ori_atomic_status_t status;
 } gzip_par_ctx_t;
 
 static void gzip_par_worker(size_t idx, void *vctx) {
@@ -1539,7 +1539,7 @@ static void gzip_par_worker(size_t idx, void *vctx) {
     size_t bound = ori_deflate_bound(len) + 16;
     uint8_t *buf = (uint8_t *)malloc(bound);
     if (!buf) {
-        ctx->status = ORI_ERR_ALLOC;
+        ori_status_record(&ctx->status, ORI_ERR_ALLOC);
         return;
     }
 
@@ -1551,7 +1551,7 @@ static void gzip_par_worker(size_t idx, void *vctx) {
     );
     if (st != ORI_OK) {
         free(buf);
-        ctx->status = st;
+        ori_status_record(&ctx->status, st);
         return;
     }
     ctx->bufs[idx] = buf;
@@ -1610,7 +1610,7 @@ ori_status_t ori_gzip_compress(
         };
         ori_pool_parallel_for(num_chunks, threads, gzip_par_worker, &ctx);
 
-        ori_status_t st = ctx.status;
+        ori_status_t st = ori_status_load(&ctx.status);
         size_t pos = 10;
         uint32_t total_crc = 0;
 

@@ -50,6 +50,7 @@ struct FoldUnfoldView: View {
                         .buttonStyle(.borderless)
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(OripackColors.accent(scheme))
+                        .disabled(vm.isProcessing)
 
                         Button(vm.t("清空", "Clear")) {
                             vm.clearQueue()
@@ -57,6 +58,7 @@ struct FoldUnfoldView: View {
                         .buttonStyle(.borderless)
                         .font(.system(size: 13))
                         .foregroundStyle(.secondary)
+                        .disabled(vm.isProcessing)
                     }
                 }
                 .padding(.horizontal, 22)
@@ -138,9 +140,9 @@ struct FoldUnfoldView: View {
 
     private var isPrimaryActionDisabled: Bool {
         if vm.isProcessing { return true }
-        if vm.operation == .fold {
+        if vm.operation == .fold && !vm.activeQueuedItems.isEmpty {
             if vm.isSplitSizeInvalid { return true }
-            if vm.isPasswordMismatch { return true }
+            if vm.useAES256Encryption && vm.isPasswordMismatch { return true }
         }
         return false
     }
@@ -300,6 +302,7 @@ struct FoldUnfoldView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(vm.showVaultPassword ? vm.t("隐藏密码", "Hide password") : vm.t("显示密码", "Show password"))
                 }
 
                 HStack(spacing: 8) {
@@ -317,8 +320,8 @@ struct FoldUnfoldView: View {
                     }
                     .textFieldStyle(.roundedBorder)
                     .font(.system(size: 13))
-                    .disabled(vm.vaultPassword.isEmpty)
-                    .opacity(vm.vaultPassword.isEmpty ? 0.55 : 1.0)
+                    .disabled(!vm.hasPasswordText)
+                    .opacity(vm.hasPasswordText ? 1.0 : 0.55)
                 }
 
                 if vm.isPasswordMismatch {
@@ -330,8 +333,8 @@ struct FoldUnfoldView: View {
 
                 Toggle(vm.t("使用 AES-256 加密 (.oriv)", "Use AES-256 encryption (.oriv)"), isOn: $vm.useAES256Encryption)
                     .font(.system(size: 13))
-                    .disabled(vm.vaultPassword.isEmpty)
-                    .opacity(vm.vaultPassword.isEmpty ? 0.5 : 1.0)
+                    .disabled(!vm.hasPasswordText)
+                    .opacity(vm.hasPasswordText ? 1.0 : 0.5)
                     .padding(.leading, 52)
                     .onChange(of: vm.useAES256Encryption) { _, _ in vm.updateIdleTelemetry() }
             }
@@ -607,6 +610,8 @@ struct FoldUnfoldView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .disabled(vm.isProcessing)
+                        .accessibilityLabel(vm.t("移除 \(item.name)", "Remove \(item.name)"))
                     }
                     .opacity(excluded ? 0.5 : 1.0)
                     .padding(.horizontal, 12)
@@ -684,11 +689,7 @@ struct FoldUnfoldView: View {
                     vm.selectedFormatKind = kind
                     vm.updateIdleTelemetry()
                 } label: {
-                    HStack {
-                        Text("\(kind.displayName)  (.\(kind.archiveExtension))")
-                        Spacer()
-                        Text("⌃⇧\(kind.shortcutKey)")
-                    }
+                    Text("\(kind.displayName)  (.\(kind.archiveExtension))")
                 }
                 .keyboardShortcut(KeyEquivalent(Character(kind.shortcutKey.lowercased())), modifiers: [.control, .shift])
             }
@@ -751,8 +752,20 @@ struct FoldUnfoldView: View {
         return vm.operation == .fold ? vm.t("开始压缩", "Compress") : vm.t("开始解压", "Extract")
     }
 
+    private final class DroppedURLCollector: @unchecked Sendable {
+        private let lock = NSLock()
+        private var urls: [URL] = []
+        func append(_ url: URL) { lock.lock(); urls.append(url); lock.unlock() }
+        func snapshot() -> [URL] { lock.lock(); defer { lock.unlock() }; return urls }
+    }
+
     private func handleFileDrop(_ providers: [NSItemProvider]) {
+        guard !vm.isProcessing else { return }
+        let group = DispatchGroup()
+        let collector = DroppedURLCollector()
+
         for provider in providers {
+            group.enter()
             provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
                 let url: URL?
                 if let data = item as? Data {
@@ -763,10 +776,16 @@ struct FoldUnfoldView: View {
                     url = nil
                 }
                 if let resolved = url {
-                    Task { @MainActor in
-                        vm.ingestDroppedURLs([resolved])
-                    }
+                    collector.append(resolved)
                 }
+                group.leave()
+            }
+        }
+
+        group.notify(queue: .main) {
+            let urls = collector.snapshot()
+            if !urls.isEmpty {
+                vm.ingestDroppedURLs(urls)
             }
         }
     }

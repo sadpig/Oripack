@@ -558,7 +558,7 @@ public enum OripackVault {
             throw OripackVaultError.invalidVaultFormat("Unsupported vault version \(version)")
         }
         let iterations = data.readUInt32LE(at: 12)
-        guard iterations >= 1000 else {
+        guard iterations >= 10_000 && iterations <= 10_000_000 else {
             throw OripackVaultError.invalidVaultFormat("Invalid PBKDF2 iteration count \(iterations)")
         }
 
@@ -771,9 +771,17 @@ public enum OripackVault {
     // MARK: - Key Derivation & Format Sniffing
 
     private static func deriveKey(password: String, salt: Data, iterations: UInt32) throws -> SymmetricKey {
-        let passwordBytes = Array(password.utf8)
+        var passwordBytes = Array(password.utf8)
         let saltBytes = Array(salt)
         var pbkdf2Out = [UInt8](repeating: 0, count: 32)
+        defer {
+            passwordBytes.withUnsafeMutableBytes { buf in
+                if let base = buf.baseAddress { _ = memset_s(base, buf.count, 0, buf.count) }
+            }
+            pbkdf2Out.withUnsafeMutableBytes { buf in
+                if let base = buf.baseAddress { _ = memset_s(base, buf.count, 0, buf.count) }
+            }
+        }
 
         let status = passwordBytes.withUnsafeBytes { pwdPtr in
             saltBytes.withUnsafeBytes { saltPtr in

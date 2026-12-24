@@ -392,6 +392,7 @@ public enum OriArchive {
             DispatchQueue.concurrentPerform(iterations: jobs.count) { idx in
                 let job = jobs[idx]
                 do {
+                    try MacMetadataFilter.ensureNoSymlinkAncestors(for: job.targetURL, within: destinationURL)
                     let fileData = try extractEntry(job.entry, from: data, verifyChecksum: verifyChecksum)
                     try fileData.write(to: job.targetURL, options: [])
                     if job.entry.permissions != 0o644 && job.entry.permissions != 0 {
@@ -409,6 +410,8 @@ public enum OriArchive {
         }
 
         for job in symlinkJobs {
+            try MacMetadataFilter.validateSymlinkTarget(job.target, at: job.targetURL, within: destinationURL)
+            try MacMetadataFilter.ensureNoSymlinkAncestors(for: job.targetURL.deletingLastPathComponent(), within: destinationURL)
             try? fm.removeItem(at: job.targetURL)
             try fm.createSymbolicLink(atPath: job.targetURL.path, withDestinationPath: job.target)
         }
@@ -508,10 +511,15 @@ public enum OriArchive {
             let codec = OriCodec(rawValue: codecRaw) ?? .oriz
 
             guard cursor + 4 <= data.count else { throw ArchiveError.corruptedData("Truncated TOC blockCount") }
-            let blockCount = Int(data.readUInt32LE(at: cursor)); cursor += 4
+            let blockCountU32 = data.readUInt32LE(at: cursor); cursor += 4
+            let maxPossibleBlocks = (data.count - cursor) / 25
+            guard UInt64(blockCountU32) <= UInt64(maxPossibleBlocks) else {
+                throw ArchiveError.corruptedData("TOC blockCount \(blockCountU32) exceeds remaining data")
+            }
+            let blockCount = Int(blockCountU32)
 
             var blocks: [OriBlockDescriptor] = []
-            blocks.reserveCapacity(blockCount)
+            blocks.reserveCapacity(min(blockCount, 100_000))
             for _ in 0..<blockCount {
                 guard cursor + 25 <= data.count else { throw ArchiveError.corruptedData("Truncated TOC block descriptor") }
                 let offset = data.readUInt64LE(at: cursor); cursor += 8

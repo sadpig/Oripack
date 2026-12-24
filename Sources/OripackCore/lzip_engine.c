@@ -234,6 +234,7 @@ typedef struct {
     const uint8_t *iend;
     uint32_t range;
     uint32_t code;
+    int overread;
     int error;
 } lzma_rdec_t;
 
@@ -243,6 +244,7 @@ static int rdec_init(lzma_rdec_t *rc, const uint8_t *src, size_t len) {
     rc->iend = src + len;
     rc->range = 0xFFFFFFFFU;
     rc->code = 0;
+    rc->overread = 0;
     rc->error = 0;
     for (int i = 0; i < 4; i++) {
         rc->code = (rc->code << 8) | *rc->ip++;
@@ -257,6 +259,10 @@ static inline void rdec_norm(lzma_rdec_t *rc) {
             rc->code = (rc->code << 8) | *rc->ip++;
         } else {
             rc->code <<= 8;
+            rc->overread++;
+            if (rc->overread > 8) {
+                rc->error = 1;
+            }
         }
     }
 }
@@ -518,12 +524,19 @@ ori_status_t ori_lzip_decompress_alloc(
         return ORI_ERR_CORRUPT_DATA;
     }
 
+    size_t target = (size_t)exp_data_size;
+    size_t init_cap = src_len < (SIZE_MAX / 4) ? (src_len * 4) : target;
+    if (init_cap < 65536U) init_cap = 65536U;
+    if (target > 0 && init_cap > target) init_cap = target;
+    if (init_cap == 0) init_cap = 1;
+
     lzma_model_t *m = (lzma_model_t *)malloc(sizeof(lzma_model_t));
-    uint8_t *dst = (uint8_t *)malloc((size_t)(exp_data_size > 0 ? exp_data_size : 1));
+    uint8_t *dst = (uint8_t *)malloc(init_cap);
     if (!m || !dst) {
         free(m); free(dst);
         return ORI_ERR_ALLOC;
     }
+    size_t cap = init_cap;
     lzma_model_init(m);
 
     lzma_rdec_t rc;
@@ -535,12 +548,23 @@ ori_status_t ori_lzip_decompress_alloc(
     uint32_t state = 0;
     uint32_t rep[4] = {0, 0, 0, 0};
     size_t out_pos = 0;
-    size_t target = (size_t)exp_data_size;
 
     while (1) {
+        if (ORI_UNLIKELY(rc.error)) {
+            free(m); free(dst);
+            return ORI_ERR_CORRUPT_DATA;
+        }
         uint32_t pos_state = (uint32_t)(out_pos & LZMA_POS_MASK);
         if (rdec_bit(&rc, &m->is_match[state][pos_state]) == 0) {
             if (out_pos >= target) { free(m); free(dst); return ORI_ERR_CORRUPT_DATA; }
+            if (out_pos + 1 > cap) {
+                size_t new_cap = cap < (target / 2) ? (cap * 2) : target;
+                if (new_cap < out_pos + 1) new_cap = out_pos + 1;
+                uint8_t *nd = (uint8_t *)realloc(dst, new_cap);
+                if (!nd) { free(m); free(dst); return ORI_ERR_ALLOC; }
+                dst = nd;
+                cap = new_cap;
+            }
             uint8_t prev_b = out_pos > 0 ? dst[out_pos - 1] : 0;
             uint32_t lctx = prev_b >> (8 - LZMA_LC);
             uint16_t *probs = m->lit[lctx];
@@ -567,6 +591,14 @@ ori_status_t ori_lzip_decompress_alloc(
                     if (rdec_bit(&rc, &m->is_rep0_long[state][pos_state]) == 0) {
                         if (out_pos >= target || (size_t)rep[0] + 1 > out_pos) {
                             free(m); free(dst); return ORI_ERR_CORRUPT_DATA;
+                        }
+                        if (out_pos + 1 > cap) {
+                            size_t new_cap = cap < (target / 2) ? (cap * 2) : target;
+                            if (new_cap < out_pos + 1) new_cap = out_pos + 1;
+                            uint8_t *nd = (uint8_t *)realloc(dst, new_cap);
+                            if (!nd) { free(m); free(dst); return ORI_ERR_ALLOC; }
+                            dst = nd;
+                            cap = new_cap;
                         }
                         dst[out_pos] = dst[out_pos - ((size_t)rep[0] + 1)];
                         out_pos++;
@@ -608,6 +640,14 @@ ori_status_t ori_lzip_decompress_alloc(
             if (d > out_pos || out_pos + len > target) {
                 free(m); free(dst);
                 return ORI_ERR_CORRUPT_DATA;
+            }
+            if (out_pos + len > cap) {
+                size_t new_cap = cap < (target / 2) ? (cap * 2) : target;
+                if (new_cap < out_pos + len) new_cap = out_pos + len;
+                uint8_t *nd = (uint8_t *)realloc(dst, new_cap);
+                if (!nd) { free(m); free(dst); return ORI_ERR_ALLOC; }
+                dst = nd;
+                cap = new_cap;
             }
             for (uint32_t i = 0; i < len; i++) {
                 dst[out_pos] = dst[out_pos - d];

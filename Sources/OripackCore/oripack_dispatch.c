@@ -216,7 +216,7 @@ typedef struct {
     uint32_t *clens;
     uint32_t *rlens;
     int *is_raw;
-    ori_status_t status;
+    ori_atomic_status_t status;
 } orpb_comp_ctx_t;
 
 static void orpb_comp_worker(size_t idx, void *vctx) {
@@ -232,7 +232,7 @@ static void orpb_comp_worker(size_t idx, void *vctx) {
     ori_status_t st = ori_compress_alloc(ctx->codec, ctx->level, ctx->src + off, len, &cbuf, &clen, 1);
     if (st != ORI_OK) {
         free(cbuf);
-        ctx->status = st;
+        ori_status_record(&ctx->status, st);
         return;
     }
 
@@ -310,7 +310,7 @@ ori_status_t ori_parallel_block_compress_alloc(
     };
     ori_pool_parallel_for(num_blocks, threads, orpb_comp_worker, &ctx);
 
-    ori_status_t st = ctx.status;
+    ori_status_t st = ori_status_load(&ctx.status);
     size_t payload_total = 0;
     if (st == ORI_OK) {
         for (size_t i = 0; i < num_blocks; i++) payload_total += clens[i];
@@ -369,7 +369,7 @@ typedef struct {
     const int *is_raw;
     const size_t *out_offs;
     const uint32_t *out_lens;
-    ori_status_t status;
+    ori_atomic_status_t status;
 } orpb_dec_ctx_t;
 
 static void orpb_dec_worker(size_t idx, void *vctx) {
@@ -389,7 +389,7 @@ static void orpb_dec_worker(size_t idx, void *vctx) {
         1
     );
     if (st != ORI_OK || dlen != ctx->out_lens[idx]) {
-        ctx->status = (st != ORI_OK) ? st : ORI_ERR_CORRUPT_DATA;
+        ori_status_record(&ctx->status, (st != ORI_OK) ? st : ORI_ERR_CORRUPT_DATA);
     }
 }
 
@@ -488,9 +488,10 @@ ori_status_t ori_parallel_block_decompress_alloc(
 
     free(in_offs); free(in_lens); free(is_raw); free(out_offs); free(out_lens);
 
-    if (ctx.status != ORI_OK) {
+    ori_status_t dec_st = ori_status_load(&ctx.status);
+    if (dec_st != ORI_OK) {
         free(dst);
-        return ctx.status;
+        return dec_st;
     }
 
     if (ori_xxh64(dst, (size_t)orig_size, 0) != exp_hash) {

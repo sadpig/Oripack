@@ -256,7 +256,7 @@ typedef struct {
     size_t num_chunks;
     uint8_t **bufs;
     size_t *lens;
-    ori_status_t status;
+    ori_atomic_status_t status;
 } snappy_par_ctx_t;
 
 static void snappy_par_worker(size_t idx, void *vctx) {
@@ -271,7 +271,7 @@ static void snappy_par_worker(size_t idx, void *vctx) {
     size_t bound = snappy_block_bound(len);
     uint8_t *buf = (uint8_t *)malloc(8 + bound);
     if (!buf) {
-        ctx->status = ORI_ERR_ALLOC;
+        ori_status_record(&ctx->status, ORI_ERR_ALLOC);
         return;
     }
 
@@ -341,10 +341,11 @@ ori_status_t ori_snappy_frame_compress_alloc(
     };
     ori_pool_parallel_for(num_chunks, threads, snappy_par_worker, &ctx);
 
-    if (ctx.status != ORI_OK) {
+    ori_status_t st = ori_status_load(&ctx.status);
+    if (st != ORI_OK) {
         for (size_t i = 0; i < num_chunks; i++) free(bufs[i]);
         free(bufs); free(lens);
-        return ctx.status;
+        return st;
     }
 
     size_t total = 10;
@@ -385,6 +386,7 @@ ori_status_t ori_snappy_frame_decompress_alloc(
     };
     if (memcmp(src, stream_id, 10) != 0) return ORI_ERR_CORRUPT_DATA;
 
+    if (src_len > (SIZE_MAX - 65536U) / 2U) return ORI_ERR_INVALID_ARG;
     size_t cap = src_len * 2 + 65536;
     uint8_t *dst = (uint8_t *)malloc(cap);
     if (!dst) return ORI_ERR_ALLOC;

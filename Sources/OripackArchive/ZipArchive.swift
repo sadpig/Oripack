@@ -51,14 +51,15 @@ public enum ZipArchive {
         cleanMacMetadata: Bool = false
     ) throws -> [ZipEntry] {
         let (cdOffset, cdSize, entryCount) = try locateCentralDirectory(in: data)
-        guard cdOffset + cdSize <= UInt64(data.count) else {
+        let (cdEnd64, overflow) = cdOffset.addingReportingOverflow(cdSize)
+        guard !overflow, cdEnd64 <= UInt64(data.count), cdOffset <= UInt64(Int.max), cdEnd64 <= UInt64(Int.max) else {
             throw ArchiveError.corruptedData("ZIP Central Directory extends past end of file")
         }
 
         var entries: [ZipEntry] = []
         entries.reserveCapacity(Int(min(entryCount, 100_000)))
         var cursor = Int(cdOffset)
-        let cdEnd = Int(cdOffset + cdSize)
+        let cdEnd = Int(cdEnd64)
 
         while cursor < cdEnd {
             guard cursor + 46 <= cdEnd else {
@@ -254,6 +255,7 @@ public enum ZipArchive {
             DispatchQueue.concurrentPerform(iterations: jobs.count) { idx in
                 let job = jobs[idx]
                 do {
+                    try MacMetadataFilter.ensureNoSymlinkAncestors(for: job.targetURL, within: destinationURL)
                     let fileData = try extractEntry(job.entry, from: data, verifyCRC: verifyCRC)
                     try fileData.write(to: job.targetURL, options: [])
                     if job.entry.permissions != 0o644 && job.entry.permissions != 0 {
@@ -270,10 +272,12 @@ public enum ZipArchive {
             _ = try errorBox.finish()
         }
 
-        // Pass 3: create symlinks sequentially
+        // Pass 3: create symlinks sequentially with target escape validation
         for job in symlinkJobs {
             let linkData = try extractEntry(job.entry, from: data, verifyCRC: verifyCRC)
             if let target = String(data: linkData, encoding: .utf8) {
+                try MacMetadataFilter.validateSymlinkTarget(target, at: job.targetURL, within: destinationURL)
+                try MacMetadataFilter.ensureNoSymlinkAncestors(for: job.targetURL.deletingLastPathComponent(), within: destinationURL)
                 try? fm.removeItem(at: job.targetURL)
                 try fm.createSymbolicLink(atPath: job.targetURL.path, withDestinationPath: target)
             }

@@ -831,7 +831,7 @@ typedef struct {
     uint8_t **bufs;
     size_t *clens;
     size_t *rlens;
-    ori_status_t status;
+    ori_atomic_status_t status;
 } obwt_comp_ctx_t;
 
 static void obwt_comp_worker(size_t idx, void *vctx) {
@@ -844,7 +844,7 @@ static void obwt_comp_worker(size_t idx, void *vctx) {
     size_t cap = len + 2048;
     uint8_t *buf = (uint8_t *)malloc(cap);
     if (!buf) {
-        ctx->status = ORI_ERR_ALLOC;
+        ori_status_record(&ctx->status, ORI_ERR_ALLOC);
         return;
     }
 
@@ -852,7 +852,7 @@ static void obwt_comp_worker(size_t idx, void *vctx) {
     ori_status_t st = bwt_compress_block(ctx->src + off, len, buf, cap, &clen);
     if (st != ORI_OK) {
         free(buf);
-        ctx->status = st;
+        ori_status_record(&ctx->status, st);
         return;
     }
     ctx->bufs[idx] = buf;
@@ -916,7 +916,7 @@ ori_status_t ori_oribwt_compress_alloc(
     };
     ori_pool_parallel_for(num_blocks, threads, obwt_comp_worker, &ctx);
 
-    ori_status_t st = ctx.status;
+    ori_status_t st = ori_status_load(&ctx.status);
     size_t payload_total = 0;
     if (st == ORI_OK) {
         for (size_t i = 0; i < num_blocks; i++) payload_total += clens[i];
@@ -967,7 +967,7 @@ typedef struct {
     const size_t *in_lens;
     const size_t *out_offs;
     const size_t *out_lens;
-    ori_status_t status;
+    ori_atomic_status_t status;
 } obwt_dec_ctx_t;
 
 static void obwt_dec_worker(size_t idx, void *vctx) {
@@ -979,7 +979,7 @@ static void obwt_dec_worker(size_t idx, void *vctx) {
         ctx->out_lens[idx]
     );
     if (st != ORI_OK) {
-        ctx->status = st;
+        ori_status_record(&ctx->status, st);
     }
 }
 
@@ -1066,9 +1066,10 @@ ori_status_t ori_oribwt_decompress_alloc(
 
     free(in_offs); free(in_lens); free(out_offs); free(out_lens);
 
-    if (ctx.status != ORI_OK) {
+    ori_status_t dec_st = ori_status_load(&ctx.status);
+    if (dec_st != ORI_OK) {
         free(dst);
-        return ctx.status;
+        return dec_st;
     }
 
     if (ori_xxh64(dst, (size_t)orig_size, 0) != exp_hash) {

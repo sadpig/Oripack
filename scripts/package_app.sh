@@ -134,8 +134,6 @@ cat > "$APPEX_CONTENTS/Info.plist" <<PLIST
         <key>NSExtensionPrincipalClass</key>
         <string>OripackFinderSync</string>
     </dict>
-    <key>NSPrincipalClass</key>
-    <string>NSApplication</string>
 </dict>
 </plist>
 PLIST
@@ -314,6 +312,7 @@ cat > "$CONTENTS_DIR/Info.plist" <<PLIST
                 <string>wim</string>
                 <string>dmg</string>
                 <string>iso</string>
+                <string>001</string>
             </array>
         </dict>
     </array>

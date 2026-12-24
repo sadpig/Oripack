@@ -143,6 +143,51 @@ public enum MacMetadataFilter {
         }
         return clean.joined(separator: "/")
     }
+
+    /// Validates that a symlink destination target cannot escape `destinationURL` (prevents Symlink-Slip attacks).
+    public static func validateSymlinkTarget(
+        _ target: String,
+        at linkURL: URL,
+        within destinationURL: URL
+    ) throws {
+        if target.isEmpty || target.hasPrefix("/") || target.hasPrefix("\\") {
+            throw ArchiveError.unsafePath("Absolute symlink target rejected: \(target)")
+        }
+        let destRoot = destinationURL.standardizedFileURL.path
+        let destPrefix = destRoot.hasSuffix("/") ? destRoot : destRoot + "/"
+        let resolved = linkURL.deletingLastPathComponent()
+            .appendingPathComponent(target)
+            .standardizedFileURL.path
+        guard resolved == destRoot || resolved.hasPrefix(destPrefix) else {
+            throw ArchiveError.unsafePath("Escaping symlink target rejected: \(target)")
+        }
+    }
+
+    /// Verifies that no existing path component between `destinationURL` and `targetURL` is a symbolic link.
+    public static func ensureNoSymlinkAncestors(
+        for targetURL: URL,
+        within destinationURL: URL
+    ) throws {
+        let destRoot = destinationURL.standardizedFileURL.path
+        let targetPath = targetURL.standardizedFileURL.path
+        let destPrefix = destRoot.hasSuffix("/") ? destRoot : destRoot + "/"
+        guard targetPath == destRoot || targetPath.hasPrefix(destPrefix) else {
+            throw ArchiveError.unsafePath(targetURL.path)
+        }
+        let rel = targetPath == destRoot ? "" : String(targetPath.dropFirst(destPrefix.count))
+        if rel.isEmpty { return }
+        let components = rel.split(separator: "/")
+        var current = destinationURL.standardizedFileURL
+        for comp in components {
+            current.appendPathComponent(String(comp))
+            var st = stat()
+            if lstat(current.path, &st) == 0 {
+                if (st.st_mode & S_IFMT) == S_IFLNK {
+                    throw ArchiveError.unsafePath("Refusing to traverse symlink path: \(rel)")
+                }
+            }
+        }
+    }
 }
 
 /// Little-endian & Big-endian binary helpers on Data.

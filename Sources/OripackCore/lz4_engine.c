@@ -572,7 +572,7 @@ typedef struct {
     uint8_t **comp_bufs;
     size_t *comp_lens;
     int *is_raw;
-    ori_status_t status;
+    ori_atomic_status_t status;
 } lz4_frame_comp_ctx_t;
 
 static void lz4_frame_comp_worker(size_t idx, void *vctx) {
@@ -584,7 +584,7 @@ static void lz4_frame_comp_worker(size_t idx, void *vctx) {
     size_t bound = ori_lz4_block_bound(len);
     uint8_t *buf = (uint8_t *)malloc(bound);
     if (!buf) {
-        ctx->status = ORI_ERR_ALLOC;
+        ori_status_record(&ctx->status, ORI_ERR_ALLOC);
         return;
     }
 
@@ -592,7 +592,7 @@ static void lz4_frame_comp_worker(size_t idx, void *vctx) {
     ori_status_t st = ori_lz4_block_compress(ctx->src + off, len, buf, bound, &clen, ctx->level);
     if (st != ORI_OK) {
         free(buf);
-        ctx->status = st;
+        ori_status_record(&ctx->status, st);
         return;
     }
 
@@ -701,7 +701,7 @@ ori_status_t ori_lz4_frame_compress(
 
         ori_pool_parallel_for(num_blocks, threads, lz4_frame_comp_worker, &ctx);
 
-        ori_status_t st = ctx.status;
+        ori_status_t st = ori_status_load(&ctx.status);
         if (st == ORI_OK) {
             for (size_t i = 0; i < num_blocks; i++) {
                 size_t blen = comp_lens[i];
@@ -757,7 +757,7 @@ typedef struct {
     size_t direct_total;
     uint8_t **out_slices;
     size_t *out_lens;
-    ori_status_t status;
+    ori_atomic_status_t status;
 } lz4_frame_dec_ctx_t;
 
 static void lz4_frame_dec_worker(size_t idx, void *vctx) {
@@ -766,7 +766,7 @@ static void lz4_frame_dec_worker(size_t idx, void *vctx) {
 
     if (b->has_block_checksum) {
         if (ori_xxh32(b->data, b->size, 0) != b->block_checksum) {
-            ctx->status = ORI_ERR_CHECKSUM_MISMATCH;
+            ori_status_record(&ctx->status, ORI_ERR_CHECKSUM_MISMATCH);
             return;
         }
     }
@@ -776,7 +776,7 @@ static void lz4_frame_dec_worker(size_t idx, void *vctx) {
         size_t cap = ctx->direct_total - off;
         if (cap > ctx->max_block_size) cap = ctx->max_block_size;
         if (b->is_raw) {
-            if (b->size > cap) { ctx->status = ORI_ERR_CORRUPT_DATA; return; }
+            if (b->size > cap) { ori_status_record(&ctx->status, ORI_ERR_CORRUPT_DATA); return; }
             memcpy(ctx->direct_dst + off, b->data, b->size);
             ctx->out_lens[idx] = b->size;
             return;
@@ -784,7 +784,7 @@ static void lz4_frame_dec_worker(size_t idx, void *vctx) {
         size_t dlen = 0;
         ori_status_t st = ori_lz4_block_decompress(b->data, b->size, ctx->direct_dst + off, cap, &dlen);
         if (st != ORI_OK) {
-            ctx->status = st;
+            ori_status_record(&ctx->status, st);
             return;
         }
         ctx->out_lens[idx] = dlen;
@@ -799,14 +799,14 @@ static void lz4_frame_dec_worker(size_t idx, void *vctx) {
 
     uint8_t *buf = (uint8_t *)malloc(ctx->max_block_size + 32);
     if (!buf) {
-        ctx->status = ORI_ERR_ALLOC;
+        ori_status_record(&ctx->status, ORI_ERR_ALLOC);
         return;
     }
     size_t dlen = 0;
     ori_status_t st = ori_lz4_block_decompress(b->data, b->size, buf, ctx->max_block_size, &dlen);
     if (st != ORI_OK) {
         free(buf);
-        ctx->status = st;
+        ori_status_record(&ctx->status, st);
         return;
     }
     ctx->out_slices[idx] = buf;
@@ -988,7 +988,7 @@ ori_status_t ori_lz4_frame_decompress_alloc(
         ori_pool_parallel_for(num_blocks, threads, lz4_frame_dec_worker, &ctx);
 
         size_t total = 0;
-        ori_status_t st = ctx.status;
+        ori_status_t st = ori_status_load(&ctx.status);
         if (st == ORI_OK) {
             for (size_t i = 0; i < num_blocks; i++) total += slice_lens[i];
             if (c_size_flg && total != content_size) st = ORI_ERR_CORRUPT_DATA;

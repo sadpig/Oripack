@@ -144,10 +144,13 @@ static void pool_ensure_workers(int desired_threads) {
 }
 
 void ori_pool_warmup(int num_threads) {
+    pthread_once(&g_pool_once, pool_init_once);
     if (num_threads <= 0) {
         num_threads = ori_default_thread_count();
     }
+    pthread_mutex_lock(&g_pool.call_mutex);
     pool_ensure_workers(num_threads);
+    pthread_mutex_unlock(&g_pool.call_mutex);
 }
 
 void ori_pool_parallel_for(size_t count, int max_threads, ori_task_fn fn, void *ctx) {

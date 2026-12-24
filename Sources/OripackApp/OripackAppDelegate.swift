@@ -383,15 +383,19 @@ final class OripackAppDelegate: NSObject, NSApplicationDelegate {
         }
 
         if !fileURLs.isEmpty {
-            if fileURLs.allSatisfy({ OripackVault.isEncryptedVault(url: $0) }) {
+            let vaults = fileURLs.filter { OripackVault.isEncryptedVault(url: $0) }
+            let archives = fileURLs.filter { !OripackVault.isEncryptedVault(url: $0) && (OripackQuickActions.isSupportedArchive(url: $0) || OripackSplitter.isSplitVolume(url: $0)) }
+            let regular = fileURLs.filter { !OripackVault.isEncryptedVault(url: $0) && !OripackQuickActions.isSupportedArchive(url: $0) && !OripackSplitter.isSplitVolume(url: $0) }
+
+            if !vaults.isEmpty {
                 showMainWindow()
-                if let first = fileURLs.first {
-                    viewModel.openArchive(url: first)
-                }
-            } else if fileURLs.allSatisfy({ OripackQuickActions.isSupportedArchive(url: $0) || OripackSplitter.isSplitVolume(url: $0) }) {
-                runHeadlessExtract(urls: fileURLs, mode: .subfolder)
-            } else {
-                runHeadlessCompress(urls: fileURLs, format: .zip)
+                viewModel.openArchive(url: vaults[0])
+            }
+            if !archives.isEmpty {
+                runHeadlessExtract(urls: archives, mode: .subfolder)
+            }
+            if !regular.isEmpty {
+                runHeadlessCompress(urls: regular, format: .zip)
             }
         }
     }
@@ -519,9 +523,17 @@ final class OripackAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func runHeadlessExtract(urls: [URL], mode: ExtractDestinationMode) {
+        let vaults = urls.filter { OripackVault.isEncryptedVault(url: $0) }
+        let plainArchives = urls.filter { !OripackVault.isEncryptedVault(url: $0) }
+        if !vaults.isEmpty {
+            showMainWindow()
+            viewModel.openArchive(url: vaults[0])
+        }
+        guard !plainArchives.isEmpty else { return }
+
         beginHeadlessTask()
         Task.detached(priority: .userInitiated) {
-            for url in urls {
+            for url in plainArchives {
                 do {
                     let res = try OripackQuickActions.extract(archiveURL: url, mode: mode)
                     let msg = "已解压 \(res.entryCount) 项 → \(res.outputURL.lastPathComponent) (\(Self.formatSpeed(res.throughputMBps)))"
@@ -578,9 +590,17 @@ final class OripackAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func runHeadlessVerify(urls: [URL]) {
+        let vaults = urls.filter { OripackVault.isEncryptedVault(url: $0) }
+        let plainArchives = urls.filter { !OripackVault.isEncryptedVault(url: $0) }
+        if !vaults.isEmpty {
+            showMainWindow()
+            viewModel.openArchive(url: vaults[0])
+        }
+        guard !plainArchives.isEmpty else { return }
+
         beginHeadlessTask()
         Task.detached(priority: .userInitiated) {
-            for url in urls {
+            for url in plainArchives {
                 do {
                     let report = try OripackVerifier.verify(url: url)
                     if report.isValid {
@@ -604,6 +624,14 @@ final class OripackAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func promptAndExtractTo(urls: [URL]) {
+        let vaults = urls.filter { OripackVault.isEncryptedVault(url: $0) }
+        let plainArchives = urls.filter { !OripackVault.isEncryptedVault(url: $0) }
+        if !vaults.isEmpty {
+            showMainWindow()
+            viewModel.openArchive(url: vaults[0])
+        }
+        guard !plainArchives.isEmpty else { return }
+
         beginHeadlessTask()
         NSApp.activate(ignoringOtherApps: true)
         let panel = NSOpenPanel()
@@ -617,41 +645,66 @@ final class OripackAppDelegate: NSObject, NSApplicationDelegate {
         }
 
         Task.detached(priority: .userInitiated) {
-            for url in urls {
+            for url in plainArchives {
                 do {
                     let baseName = OripackQuickActions.stripArchiveExtension(filename: url.lastPathComponent)
                     let destDir = OripackQuickActions.uniqueOutputURL(in: destParent, baseName: baseName, extension: nil)
                     try FileManager.default.createDirectory(at: destDir, withIntermediateDirectories: true)
 
                     let start = DispatchTime.now().uptimeNanoseconds
-                    let data = try Data(contentsOf: url, options: .mappedIfSafe)
-                    let lower = url.lastPathComponent.lowercased()
                     var count = 0
                     var bytes: Int64 = 0
-                    if lower.hasSuffix(".zip") {
-                        let entries = try ZipArchive.extractAll(from: data, to: destDir, encoding: .auto, cleanMacMetadata: true)
-                        count = entries.count
-                        bytes = entries.reduce(0) { $0 + Int64($1.uncompressedSize) }
-                    } else if lower.hasSuffix(".ori") {
-                        let entries = try OriArchive.extractAll(from: data, to: destDir, cleanMacMetadata: true)
-                        count = entries.count
-                        bytes = entries.reduce(0) { $0 + Int64($1.uncompressedSize) }
-                    } else if lower.hasSuffix(".tar.gz") || lower.hasSuffix(".tgz") {
-                        let entries = try TarArchive.extractAll(from: data, to: destDir, compression: .gzip, cleanMacMetadata: true)
-                        count = entries.count
-                        bytes = entries.reduce(0) { $0 + Int64($1.size) }
-                    } else if lower.hasSuffix(".tar.lz4") {
-                        let entries = try TarArchive.extractAll(from: data, to: destDir, compression: .lz4, cleanMacMetadata: true)
-                        count = entries.count
-                        bytes = entries.reduce(0) { $0 + Int64($1.size) }
-                    } else if lower.hasSuffix(".tar") {
-                        let entries = try TarArchive.extractAll(from: data, to: destDir, compression: .none, cleanMacMetadata: true)
-                        count = entries.count
-                        bytes = entries.reduce(0) { $0 + Int64($1.size) }
+
+                    if let extOutcome = try OripackExtendedEngine.extractExtended(
+                        archiveURL: url,
+                        to: destDir,
+                        cleanMacMetadata: true
+                    ) {
+                        count = extOutcome.entryCount
+                        bytes = extOutcome.extractedBytes
                     } else {
-                        let res = try OripackQuickActions.extract(archiveURL: url, mode: .subfolder)
-                        count = res.entryCount
-                        bytes = res.outputBytes
+                        let workingData: Data
+                        let effectiveName: String
+                        if OripackSplitter.isSplitVolume(url: url) {
+                            let joined = try OripackSplitter.joinToData(volumeURL: url)
+                            workingData = joined.data
+                            effectiveName = joined.baseFilename
+                        } else {
+                            workingData = try Data(contentsOf: url, options: .mappedIfSafe)
+                            effectiveName = url.lastPathComponent
+                        }
+                        let lower = effectiveName.lowercased()
+                        if lower.hasSuffix(".zip") {
+                            let entries = try ZipArchive.extractAll(from: workingData, to: destDir, encoding: .auto, cleanMacMetadata: true)
+                            count = entries.count
+                            bytes = entries.reduce(0) { $0 + Int64($1.uncompressedSize) }
+                        } else if lower.hasSuffix(".ori") {
+                            let entries = try OriArchive.extractAll(from: workingData, to: destDir, cleanMacMetadata: true)
+                            count = entries.count
+                            bytes = entries.reduce(0) { $0 + Int64($1.uncompressedSize) }
+                        } else if lower.hasSuffix(".tar.gz") || lower.hasSuffix(".tgz") {
+                            let entries = try TarArchive.extractAll(from: workingData, to: destDir, compression: .gzip, cleanMacMetadata: true)
+                            count = entries.count
+                            bytes = entries.reduce(0) { $0 + Int64($1.size) }
+                        } else if lower.hasSuffix(".tar.lz4") {
+                            let entries = try TarArchive.extractAll(from: workingData, to: destDir, compression: .lz4, cleanMacMetadata: true)
+                            count = entries.count
+                            bytes = entries.reduce(0) { $0 + Int64($1.size) }
+                        } else if lower.hasSuffix(".tar.oriz") {
+                            let entries = try TarArchive.extractAll(from: workingData, to: destDir, compression: .oriz, cleanMacMetadata: true)
+                            count = entries.count
+                            bytes = entries.reduce(0) { $0 + Int64($1.size) }
+                        } else if lower.hasSuffix(".tar.oribwt") {
+                            let entries = try TarArchive.extractAll(from: workingData, to: destDir, compression: .oribwt, cleanMacMetadata: true)
+                            count = entries.count
+                            bytes = entries.reduce(0) { $0 + Int64($1.size) }
+                        } else if lower.hasSuffix(".tar") {
+                            let entries = try TarArchive.extractAll(from: workingData, to: destDir, compression: .none, cleanMacMetadata: true)
+                            count = entries.count
+                            bytes = entries.reduce(0) { $0 + Int64($1.size) }
+                        } else {
+                            throw ArchiveError.invalidFormat("Unsupported archive format: \(effectiveName)")
+                        }
                     }
 
                     let elapsed = max(0.0001, Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000_000.0)
@@ -697,26 +750,19 @@ final class OripackAppDelegate: NSObject, NSApplicationDelegate {
         Task.detached(priority: .userInitiated) {
             do {
                 let start = DispatchTime.now().uptimeNanoseconds
-                var items: [ArchiveInputItem] = []
-                for u in urls {
-                    items.append(contentsOf: try ArchiveInputItem.collectFiltered(from: u, filter: .default))
-                }
-                let rawBytes = items.reduce(0) { $0 + Int64($1.data.count) }
-                let lower = destURL.lastPathComponent.lowercased()
-                let archiveData: Data
-                if lower.hasSuffix(".ori") {
-                    archiveData = try OriArchive.create(items: items, codec: .oriz, level: .balanced, blockSize: 1_048_576, cleanMacMetadata: true)
-                } else if lower.hasSuffix(".tar.gz") || lower.hasSuffix(".tgz") {
-                    archiveData = try TarArchive.create(items: items, compression: .gzip, level: .balanced, cleanMacMetadata: true)
-                } else if lower.hasSuffix(".tar.lz4") {
-                    archiveData = try TarArchive.create(items: items, compression: .lz4, level: .balanced, cleanMacMetadata: true)
-                } else {
-                    archiveData = try ZipArchive.create(items: items, method: .deflate, level: .balanced, cleanMacMetadata: true)
-                }
-                try archiveData.write(to: destURL, options: .atomic)
+                let formatKind = Self.inferFormatKind(from: destURL.lastPathComponent)
+                let metrics = try OripackExtendedEngine.compress(
+                    urls: urls,
+                    format: formatKind,
+                    to: destURL,
+                    level: .balanced,
+                    oriCodec: .oriz,
+                    cleanMacMetadata: true,
+                    exclusionFilter: .default
+                )
                 let elapsed = max(0.0001, Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000_000.0)
-                let mbps = (Double(max(1, rawBytes)) / (1024.0 * 1024.0)) / elapsed
-                let saved = rawBytes > 0 ? max(0, (1.0 - Double(archiveData.count) / Double(rawBytes)) * 100.0) : 0
+                let mbps = (Double(max(1, metrics.inputBytes)) / (1024.0 * 1024.0)) / elapsed
+                let saved = metrics.inputBytes > 0 ? max(0, (1.0 - Double(metrics.outputBytes) / Double(metrics.inputBytes)) * 100.0) : 0
                 let msg = "已生成 \(destURL.lastPathComponent) · 节省 \(String(format: "%.1f%%", saved)) (\(Self.formatSpeed(mbps)))"
                 OripackQuickActions.postUserNotification(title: "折匣 · 压缩完成", message: msg)
                 await MainActor.run {
@@ -729,6 +775,27 @@ final class OripackAppDelegate: NSObject, NSApplicationDelegate {
                 self.endHeadlessTask()
             }
         }
+    }
+
+    nonisolated private static func inferFormatKind(from filename: String) -> OripackFormatKind {
+        let lower = filename.lowercased()
+        if lower.hasSuffix(".ori") { return .ori }
+        if lower.hasSuffix(".7z") { return .sevenZip }
+        if lower.hasSuffix(".tar.zst") || lower.hasSuffix(".tzst") || lower.hasSuffix(".zst") { return .zstd }
+        if lower.hasSuffix(".tar.gz") || lower.hasSuffix(".tgz") || lower.hasSuffix(".gz") { return .gzip }
+        if lower.hasSuffix(".tar.bz2") || lower.hasSuffix(".tbz2") || lower.hasSuffix(".bz2") { return .bzip2 }
+        if lower.hasSuffix(".tar.xz") || lower.hasSuffix(".txz") || lower.hasSuffix(".xz") { return .xz }
+        if lower.hasSuffix(".tar.lz") || lower.hasSuffix(".tlz") || lower.hasSuffix(".lz") { return .lzip }
+        if lower.hasSuffix(".tar.lz4") || lower.hasSuffix(".lz4") { return .lz4 }
+        if lower.hasSuffix(".tar.br") || lower.hasSuffix(".br") { return .brotli }
+        if lower.hasSuffix(".tar.lrz") || lower.hasSuffix(".lrz") { return .lrzip }
+        if lower.hasSuffix(".tar.sz") || lower.hasSuffix(".sz") || lower.hasSuffix(".snappy") { return .snappy }
+        if lower.hasSuffix(".tar") { return .tar }
+        if lower.hasSuffix(".aar") { return .aar }
+        if lower.hasSuffix(".wim") { return .wim }
+        if lower.hasSuffix(".dmg") { return .dmg }
+        if lower.hasSuffix(".iso") { return .iso }
+        return .zip
     }
 
     nonisolated private static func formatSpeed(_ mbps: Double) -> String {

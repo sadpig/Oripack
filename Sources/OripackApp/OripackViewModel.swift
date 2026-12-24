@@ -172,6 +172,7 @@ final class OripackViewModel {
     // Background task handles to prevent stale updates & pile-ups
     private var directorySizingTasks: [UUID: Task<Void, Never>] = [:]
     private var previewTask: Task<Void, Never>?
+    private var openArchiveTask: Task<Void, Never>?
 
     // Explorer state
     var archiveURL: URL?
@@ -216,42 +217,51 @@ final class OripackViewModel {
             selectedFormat = .ori
             selectedFormatKind = .ori
             selectedLevel = .fast
+            compressionMethodStep = 1
             excludeMacMetadata = true
             excludeVCS = false
             excludeBuildArtifacts = false
             vaultPassword = ""
+            vaultPasswordConfirm = ""
         case .maxOri:
             selectedCodec = .oribwt
             selectedFormat = .ori
             selectedFormatKind = .ori
             selectedLevel = .max
+            compressionMethodStep = 3
             excludeMacMetadata = true
             excludeVCS = false
             excludeBuildArtifacts = false
             vaultPassword = ""
+            vaultPasswordConfirm = ""
         case .compatibleZip:
             selectedCodec = .deflate
             selectedFormat = .zip
             selectedFormatKind = .zip
             selectedLevel = .balanced
+            compressionMethodStep = 2
             excludeMacMetadata = true
             excludeVCS = false
             excludeBuildArtifacts = false
             vaultPassword = ""
+            vaultPasswordConfirm = ""
         case .devSourceClean:
             selectedCodec = .oriz
             selectedFormat = .ori
             selectedFormatKind = .ori
             selectedLevel = .balanced
+            compressionMethodStep = 2
             excludeMacMetadata = true
             excludeVCS = true
             excludeBuildArtifacts = true
             vaultPassword = ""
+            vaultPasswordConfirm = ""
         case .privateVault:
             selectedCodec = .oriz
             selectedFormat = .ori
             selectedFormatKind = .ori
             selectedLevel = .balanced
+            compressionMethodStep = 2
             excludeMacMetadata = true
             excludeVCS = false
             excludeBuildArtifacts = false
@@ -344,8 +354,12 @@ final class OripackViewModel {
         return OripackVolumePreset.parseByteSize(trimmed) == nil
     }
 
+    var hasPasswordText: Bool {
+        !vaultPassword.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     var isEncryptionEnabled: Bool {
-        !vaultPassword.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && useAES256Encryption
+        hasPasswordText && useAES256Encryption
     }
 
     var isPasswordMismatch: Bool {
@@ -386,7 +400,7 @@ final class OripackViewModel {
     // MARK: - Queue Management
 
     func ingestDroppedURLs(_ urls: [URL]) {
-        guard !urls.isEmpty else { return }
+        guard !urls.isEmpty, !isProcessing else { return }
 
         if urls.count == 1, let first = urls.first, isSupportedArchive(url: first) {
             if activeTab == .explorer {
@@ -394,8 +408,10 @@ final class OripackViewModel {
                 return
             }
             if operation == .unfold {
+                for task in directorySizingTasks.values { task.cancel() }
+                directorySizingTasks.removeAll()
                 queuedItems = [makeQueuedItem(url: first)]
-                statusMessage = t("准备拆匣：\(first.lastPathComponent)", "Ready to unfold \(first.lastPathComponent)")
+                statusMessage = t("准备解压：\(first.lastPathComponent)", "Ready to extract \(first.lastPathComponent)")
                 return
             }
         }
@@ -544,7 +560,7 @@ final class OripackViewModel {
         if isEncryptionEnabled {
             lastIntegrityStatus = "AES-256-GCM + XXH64"
         } else {
-            lastIntegrityStatus = selectedFormat == .zip
+            lastIntegrityStatus = selectedFormatKind == .zip
                 ? t("CRC32 校验就绪", "CRC32 ready")
                 : t("XXH64 校验就绪", "XXH64 ready")
         }
@@ -607,7 +623,7 @@ final class OripackViewModel {
         let splitBytes = resolvedSplitVolumeBytes
         let shouldVerify = verifyAfterCompress
         let shouldDeleteSource = deleteSourceAfterCompress
-        let post: OripackPostAction = shouldDeleteSource ? .moveSourceToTrash : postAction
+        let post: OripackPostAction = shouldDeleteSource ? .moveSourceToTrash : .revealInFinder
         let individual = compressIndividually && itemsToFold.count > 1
 
         let destURL: URL
@@ -668,6 +684,25 @@ final class OripackViewModel {
                             storeOnly: storeOnly
                         )
 
+                        // Verify plaintext archive before encrypting/splitting to avoid 3-4x RAM amplification
+                        var verifiedOK = false
+                        if shouldVerify {
+                            if formatKind == .zip || formatKind == .ori || formatKind == .tar || formatKind == .gzip || formatKind == .lz4 {
+                                let report = try OripackVerifier.verify(url: writeURL)
+                                guard report.isValid else {
+                                    throw ArchiveError.corruptedData("Integrity verification failed (\(report.failedEntries.count) entries)")
+                                }
+                                verifiedOK = true
+                            } else {
+                                let attrs = try FileManager.default.attributesOfItem(atPath: writeURL.path)
+                                let sz = (attrs[.size] as? NSNumber)?.int64Value ?? 0
+                                guard sz > 0 else {
+                                    throw ArchiveError.corruptedData("Generated archive is empty")
+                                }
+                                verifiedOK = true
+                            }
+                        }
+
                         var finalPackedBytes = Int(metrics.outputBytes)
                         if !effectivePassword.isEmpty {
                             let plain = try Data(contentsOf: writeURL, options: .mappedIfSafe)
@@ -683,47 +718,6 @@ final class OripackViewModel {
                             volumeCount = parts.count
                             if let firstPart = parts.first {
                                 finalOutputURL = firstPart
-                            }
-                        }
-
-                        var verifiedOK = false
-                        if shouldVerify {
-                            if !effectivePassword.isEmpty {
-                                let rawArchiveData: Data
-                                let innerName: String
-                                if OripackSplitter.isSplitVolume(url: finalOutputURL) {
-                                    let joined = try OripackSplitter.joinToData(volumeURL: finalOutputURL)
-                                    rawArchiveData = joined.data
-                                    innerName = joined.baseFilename
-                                } else {
-                                    rawArchiveData = try Data(contentsOf: finalOutputURL, options: .mappedIfSafe)
-                                    innerName = finalOutputURL.lastPathComponent
-                                }
-                                let decrypted = try OripackVault.decrypt(data: rawArchiveData, password: effectivePassword)
-                                let plainName = innerName.lowercased().hasSuffix(".\(OripackVault.fileExtension)")
-                                    ? String(innerName.dropLast(OripackVault.fileExtension.count + 1))
-                                    : innerName
-                                if formatKind == .zip || formatKind == .ori || formatKind == .tar || formatKind == .gzip || formatKind == .lz4 {
-                                    let report = try OripackVerifier.verify(data: decrypted, filename: plainName)
-                                    guard report.isValid else {
-                                        throw ArchiveError.corruptedData("Integrity verification failed (\(report.failedEntries.count) entries)")
-                                    }
-                                }
-                                verifiedOK = true
-                            } else if formatKind == .zip || formatKind == .ori || formatKind == .tar || formatKind == .gzip || formatKind == .lz4 {
-                                let report = try OripackVerifier.verify(url: finalOutputURL)
-                                guard report.isValid else {
-                                    throw ArchiveError.corruptedData("Integrity verification failed (\(report.failedEntries.count) entries)")
-                                }
-                                verifiedOK = true
-                            } else {
-                                // Extended formats: verify non-empty readable output
-                                let attrs = try FileManager.default.attributesOfItem(atPath: finalOutputURL.path)
-                                let sz = (attrs[.size] as? NSNumber)?.int64Value ?? 0
-                                guard sz > 0 else {
-                                    throw ArchiveError.corruptedData("Generated archive is empty")
-                                }
-                                verifiedOK = true
                             }
                         }
 
@@ -810,8 +804,10 @@ final class OripackViewModel {
         let isEncrypted = OripackVault.isEncryptedVault(url: target)
         let pwd = vaultPassword.trimmingCharacters(in: .whitespacesAndNewlines)
         if isEncrypted && pwd.isEmpty {
+            lastRunSucceeded = false
             statusMessage = t("该文件为 AES-256 加密私密包，请先在右侧填写解压密码。",
                               "This is an encrypted .oriv vault. Enter the password in the inspector first.")
+            metricsMessage = ""
             return
         }
 
@@ -1021,19 +1017,23 @@ final class OripackViewModel {
     }
 
     func openArchive(url: URL) {
+        openArchiveTask?.cancel()
+        previewTask?.cancel()
         let encoding = explorerEncoding
         let stripMeta = excludeMacMetadata
         explorerFeedback = ""
         verificationReport = nil
         explorerVaultError = ""
+        archiveDataCache = nil
         archiveURL = url
         activeTab = .explorer
 
-        Task {
+        openArchiveTask = Task {
             do {
                 let analysis = try? await Task.detached(priority: .userInitiated) {
                     try OripackArchiveAnalyzer.analyze(url: url, encoding: encoding)
                 }.value
+                guard !Task.isCancelled else { return }
                 archiveAnalysis = analysis
 
                 let isVault = OripackVault.isEncryptedVault(url: url)
@@ -1312,6 +1312,7 @@ final class OripackViewModel {
         let kind = archiveKind
         let cachedData = archiveDataCache
         let targetID = entry.id
+        let lang = language
 
         previewTask = Task {
             do {
@@ -1339,7 +1340,10 @@ final class OripackViewModel {
                         }
                         return Data()
                     case .extended(let extEntry):
-                        return Data("[\(extEntry.methodLabel)] \(extEntry.path)\n\n请返回工作台点击「拆匣」或在 Finder 右键解压以访问完整内容。".utf8)
+                        let hint = lang == .zh
+                            ? "[\(extEntry.methodLabel)] \(extEntry.path)\n\n请返回工作台点击「开始解压」或在访达右键解压以访问完整内容。"
+                            : "[\(extEntry.methodLabel)] \(extEntry.path)\n\nReturn to Compress & Extract or right-click in Finder to extract full contents."
+                        return Data(hint.utf8)
                     }
                 }.value
 

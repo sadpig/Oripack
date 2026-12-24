@@ -576,13 +576,20 @@ public enum OripackExtendedEngine {
               data[0] == 0x4D, data[1] == 0x53, data[2] == 0x57, data[3] == 0x49, data[4] == 0x4D else {
             throw ArchiveError.invalidFormat("Invalid WIM magic header")
         }
-        let lookupSize = Int(readResHdrSize(data, at: 48))
-        let lookupOffset = Int(data.readUInt64LE(at: 48 + 8))
-        let metaSize = Int(readResHdrSize(data, at: 96))
-        let metaOffset = Int(data.readUInt64LE(at: 96 + 8))
-        guard lookupOffset + lookupSize <= data.count, metaOffset + metaSize <= data.count else {
+        let lookupSize64 = readResHdrSize(data, at: 48)
+        let lookupOffset64 = data.readUInt64LE(at: 48 + 8)
+        let metaSize64 = readResHdrSize(data, at: 96)
+        let metaOffset64 = data.readUInt64LE(at: 96 + 8)
+        let (lookupEnd64, lookupOv) = lookupOffset64.addingReportingOverflow(lookupSize64)
+        let (metaEnd64, metaOv) = metaOffset64.addingReportingOverflow(metaSize64)
+        let dataCount64 = UInt64(data.count)
+        guard !lookupOv, !metaOv, lookupEnd64 <= dataCount64, metaEnd64 <= dataCount64 else {
             throw ArchiveError.corruptedData("WIM table out of bounds")
         }
+        let lookupSize = Int(lookupSize64)
+        let lookupOffset = Int(lookupOffset64)
+        let metaSize = Int(metaSize64)
+        let metaOffset = Int(metaOffset64)
 
         var resMap: [Data: ParsedWIM.Res] = [:]
         var cursor = lookupOffset
@@ -725,7 +732,7 @@ public enum OripackExtendedEngine {
             let names = try fm.contentsOfDirectory(atPath: stage.path)
             _ = try runProcess(
                 executable: "/usr/bin/bsdtar",
-                arguments: ["-cf", outputURL.path, "--format", "7zip", "-C", stage.path] + names
+                arguments: ["-cf", outputURL.path, "--format", "7zip", "-C", stage.path, "--"] + names
             )
             let outSize = (try? fm.attributesOfItem(atPath: outputURL.path)[.size] as? NSNumber)?.int64Value ?? 0
             return (inputBytes, outSize, items.count)
@@ -923,7 +930,12 @@ public enum OripackExtendedEngine {
         let stage = fm.temporaryDirectory.appendingPathComponent("oripack_stage_\(UUID().uuidString)")
         try fm.createDirectory(at: stage, withIntermediateDirectories: true)
         for url in urls {
-            let dst = stage.appendingPathComponent(url.lastPathComponent)
+            let base = url.deletingPathExtension().lastPathComponent
+            let ext = url.pathExtension.isEmpty ? nil : url.pathExtension
+            var dst = stage.appendingPathComponent(url.lastPathComponent)
+            if fm.fileExists(atPath: dst.path) {
+                dst = OripackQuickActions.uniqueOutputURL(in: stage, baseName: base.isEmpty ? url.lastPathComponent : base, extension: ext)
+            }
             try fm.copyItem(at: url, to: dst)
         }
         return stage
@@ -950,6 +962,13 @@ public enum OripackExtendedEngine {
         return paths.first { fm.isExecutableFile(atPath: $0) }
     }
 
+    private final class LockedDataBox: @unchecked Sendable {
+        private let lock = NSLock()
+        private var storage = Data()
+        func set(_ data: Data) { lock.lock(); storage = data; lock.unlock() }
+        func get() -> Data { lock.lock(); defer { lock.unlock() }; return storage }
+    }
+
     @discardableResult
     private static func runProcess(executable: String, arguments: [String]) throws -> String {
         let proc = Process()
@@ -960,8 +979,19 @@ public enum OripackExtendedEngine {
         proc.standardOutput = outPipe
         proc.standardError = errPipe
         try proc.run()
+
+        // Drain stderr concurrently to prevent >64 KiB pipe deadlocks
+        let errBox = LockedDataBox()
+        let errGroup = DispatchGroup()
+        errGroup.enter()
+        DispatchQueue.global(qos: .userInitiated).async {
+            errBox.set(errPipe.fileHandleForReading.readDataToEndOfFile())
+            errGroup.leave()
+        }
+
         let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
-        let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+        errGroup.wait()
+        let errData = errBox.get()
         proc.waitUntilExit()
         guard proc.terminationStatus == 0 else {
             let msg = String(data: errData, encoding: .utf8) ?? String(data: outData, encoding: .utf8) ?? "exit \(proc.terminationStatus)"

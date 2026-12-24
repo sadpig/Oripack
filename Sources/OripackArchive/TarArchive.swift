@@ -217,6 +217,7 @@ public enum TarArchive {
             DispatchQueue.concurrentPerform(iterations: jobs.count) { idx in
                 let job = jobs[idx]
                 do {
+                    try MacMetadataFilter.ensureNoSymlinkAncestors(for: job.targetURL, within: destinationURL)
                     try (job.entry.data ?? Data()).write(to: job.targetURL, options: [])
                     if job.entry.permissions != 0o644 && job.entry.permissions != 0 {
                         try? FileManager.default.setAttributes(
@@ -233,6 +234,8 @@ public enum TarArchive {
         }
 
         for job in symlinkJobs {
+            try MacMetadataFilter.validateSymlinkTarget(job.target, at: job.targetURL, within: destinationURL)
+            try MacMetadataFilter.ensureNoSymlinkAncestors(for: job.targetURL.deletingLastPathComponent(), within: destinationURL)
             try? fm.removeItem(at: job.targetURL)
             try fm.createSymbolicLink(atPath: job.targetURL.path, withDestinationPath: job.target)
         }
@@ -289,10 +292,15 @@ public enum TarArchive {
             let rawLink = readNullTerminatedUTF8(header, start: 157, length: 100)
 
             let payloadOffset = offset + blockSize
-            let paddedSize = Int((size + UInt64(blockSize - 1)) / UInt64(blockSize)) * blockSize
-            guard payloadOffset + Int(size) <= rawTar.count else {
+            let remainingBytes = UInt64(rawTar.count - payloadOffset)
+            guard size <= remainingBytes else {
                 throw ArchiveError.corruptedData("TAR entry payload truncated at offset \(offset)")
             }
+            let (roundedSize, sizeOverflow) = size.addingReportingOverflow(UInt64(blockSize - 1))
+            guard !sizeOverflow else {
+                throw ArchiveError.corruptedData("TAR entry size overflow at offset \(offset)")
+            }
+            let paddedSize = Int((roundedSize / UInt64(blockSize)) * UInt64(blockSize))
 
             let typeChar = Character(UnicodeScalar(typeflag))
             if typeChar == "x" {

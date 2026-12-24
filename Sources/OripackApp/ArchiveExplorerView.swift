@@ -64,6 +64,8 @@ struct ArchiveExplorerView: View {
                 vm.extractSelectedEntries()
             } label: {
                 let count = vm.selectedExtractEntries.count
+                let isExt: Bool = { if case .extended = vm.archiveKind { return true }; return false }()
+                let canExtract = count > 0 && !vm.isExplorerVaultLocked && !isExt
                 Text(count > 0
                      ? (vm.language == .zh ? "提取所选 (\(count))" : "Extract (\(count))")
                      : vm.t("提取所选", "Extract selected"))
@@ -72,12 +74,15 @@ struct ArchiveExplorerView: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 6)
                     .background(
-                        OripackColors.accent(scheme).opacity(count > 0 && !vm.isExplorerVaultLocked ? 1.0 : 0.45),
+                        OripackColors.accent(scheme).opacity(canExtract ? 1.0 : 0.45),
                         in: RoundedRectangle(cornerRadius: 7)
                     )
             }
             .buttonStyle(.plain)
-            .disabled(vm.selectedExtractEntries.isEmpty || vm.isExplorerVaultLocked)
+            .disabled({
+                if case .extended = vm.archiveKind { return true }
+                return vm.selectedExtractEntries.isEmpty || vm.isExplorerVaultLocked
+            }())
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
@@ -347,6 +352,7 @@ struct ArchiveExplorerView: View {
                             }
                             .buttonStyle(.plain)
                             .disabled(entry.isDirectory)
+                            .accessibilityLabel(vm.t("选择 \(entry.path)", "Select \(entry.path)"))
 
                             Text(entry.path)
                                 .font(.system(size: 14))

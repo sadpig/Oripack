@@ -3,8 +3,24 @@
 
 #include "include/oripack_core.h"
 
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
+
+/* Lock-free first-error status slot shared across parallel worker threads */
+typedef _Atomic int ori_atomic_status_t;
+
+static inline void ori_status_record(ori_atomic_status_t *slot, ori_status_t st) {
+    if (st == ORI_OK) return;
+    int expected = (int)ORI_OK;
+    atomic_compare_exchange_strong_explicit(
+        slot, &expected, (int)st, memory_order_release, memory_order_relaxed
+    );
+}
+
+static inline ori_status_t ori_status_load(const ori_atomic_status_t *slot) {
+    return (ori_status_t)atomic_load_explicit((ori_atomic_status_t *)slot, memory_order_acquire);
+}
 
 #if defined(__aarch64__) || defined(_M_ARM64)
 #include <arm_neon.h>

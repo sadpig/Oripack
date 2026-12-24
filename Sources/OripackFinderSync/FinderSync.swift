@@ -74,6 +74,11 @@ final class FinderSync: FIFinderSync {
                 symbolName: "folder.badge.plus"
             ))
             menu.addItem(makeMenuItem(
+                title: "直接解压到当前目录",
+                action: #selector(actionExtractHere(_:)),
+                symbolName: "tray.and.arrow.down"
+            ))
+            menu.addItem(makeMenuItem(
                 title: "解压到…",
                 action: #selector(actionExtractTo(_:)),
                 symbolName: "arrow.up.bin"
@@ -380,6 +385,10 @@ final class FinderSync: FIFinderSync {
         let config = NSWorkspace.OpenConfiguration()
         config.activates = activate
         config.hides = !activate
-        NSWorkspace.shared.open(customURL, configuration: config, completionHandler: nil)
+        NSWorkspace.shared.open(customURL, configuration: config) { _, error in
+            if let error {
+                NSLog("OripackFinderSync failed to dispatch \(action): \(error.localizedDescription)")
+            }
+        }
     }
 }
